@@ -10,6 +10,7 @@ import { ghs } from '../../src/lib/format';
 import { BarChart, Delta, ProgressBar } from '../../src/components/charts';
 import { Button, Empty, Section } from '../../src/components/ui';
 import { column } from '../../src/lib/responsive';
+import { Skeleton, StatsSkeleton } from '../../src/components/Skeleton';
 
 const RANGES = [7, 30, 90];
 const shortDay = (iso: string) => { const [, m, d] = iso.split('-'); return `${Number(d)}/${Number(m)}`; };
@@ -34,7 +35,7 @@ export default function MyShop() {
   useEffect(() => { load(); }, [load]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  if (loading) return <View style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator color={colors.primary} /></View>;
+  if (loading) return <StatsSkeleton />;
   if (!shop) return <Empty text="Your shop is not set up yet. If you applied, we will notify you when it is approved." />;
 
   const todo = stats?.to_do ?? {};
@@ -99,7 +100,7 @@ export default function MyShop() {
               <Text style={{ color: days === r ? '#fff' : colors.muted, fontWeight: '700' }}>{r} days</Text></Pressable>))}
         </View>
         <View style={{ marginHorizontal: 12, padding: 14, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border }}>
-          {!stats ? <ActivityIndicator color={colors.primary} /> : (
+          {!stats ? <View><Skeleton h={12} w="30%" /><Skeleton h={24} w="55%" style={{ marginTop: 8 }} /><Skeleton h={110} r={radius.md} style={{ marginTop: 14 }} /></View> : (
             <>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
                 <View><Text style={{ color: colors.muted, fontSize: 12 }}>Sales</Text>

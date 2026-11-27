@@ -85,6 +85,9 @@ Supabase sends the code through our `send-sms-hook` function, which texts it wit
 5. Your Brevo sender ID `EbenobaGH` must be approved for Ghana. Test with your own number before the client sees it.
 A person who signs up by phone and another by email are separate accounts, even with the same number (we can add account linking later). Phone sign-ups have no email, so they get SMS and push updates only.
 
+## Updating the app code
+The runnable app is `app-src/ebenoba-app` (made by `setup.sh`), but the source of truth is `app-src`. After copying new files into `app-src`, run `bash sync-app.sh` in Git Bash from the main folder. It copies them into the runnable app and checks the result. Then `cd app-src/ebenoba-app && npx expo start -c`.
+
 ## Brevo (email codes + order emails)
 1. Brevo account → *Senders, domains & dedicated IPs* → add and verify the sender address (e.g. orders@yourdomain.com).
 2. *SMTP & API* → create an **API key** (for order emails) and note the **SMTP** login/key (for the sign-up code).

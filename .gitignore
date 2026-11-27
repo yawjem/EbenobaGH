@@ -1,0 +1,12 @@
+# Secrets and generated files must never be uploaded
+.env
+.env.*
+!.env.example
+node_modules
+.next
+.expo
+dist
+*.tsbuildinfo
+supabase/.temp
+supabase/.branches
+app-src/ebenoba-app

@@ -6,10 +6,11 @@ import { ProductCard } from '../src/components/ProductCard';
 import { Empty } from '../src/components/ui';
 import { colors } from '../src/lib/theme';
 import { useResponsive } from '../src/lib/responsive';
+import { ProductGridSkeleton } from '../src/components/Skeleton';
 
 export default function Wishlist() {
   const { cols } = useResponsive();
-  const [items, setItems] = useState<any[]>([]);
+  const [items, setItems] = useState<any[] | null>(null);
   useFocusEffect(useCallback(() => {
     (async () => {
       const w = await supabase.from('wishlist_items').select('product_id').order('created_at', { ascending: false });
@@ -19,6 +20,7 @@ export default function Wishlist() {
       setItems(data ?? []);
     })();
   }, []));
+  if (items === null) return <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: 8 }}><ProductGridSkeleton cols={cols} rows={2} /></View>;
   return <FlatList key={`c${cols}`} style={{ backgroundColor: colors.bg }} data={items} numColumns={cols} keyExtractor={(p) => p.id} contentContainerStyle={{ padding: 8 }}
     renderItem={({ item }) => <ProductCard p={item} />} ListEmptyComponent={<Empty text="Tap the heart on a product to save it here." />} />;
 }

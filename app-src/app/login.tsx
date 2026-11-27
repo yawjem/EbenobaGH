@@ -42,15 +42,6 @@ export default function Login() {
         <Text style={{ fontSize: 22, fontWeight: '800', color: colors.navy, textAlign: 'center' }}>Welcome to Ebenoba GH</Text>
         <Text style={{ color: colors.muted, textAlign: 'center', marginTop: 4, marginBottom: 18 }}>Sign in to order and track your deliveries.</Text>
 
-        <Pressable onPress={google} disabled={gBusy} accessibilityRole="button" accessibilityLabel="Continue with Google"
-          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 13, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.border, backgroundColor: '#fff', opacity: gBusy ? 0.6 : 1 }}>
-          <Ionicons name="logo-google" size={18} color="#4285F4" />
-          <Text style={{ fontWeight: '700', color: colors.text, fontSize: 15 }}>{gBusy ? 'Opening Google…' : 'Continue with Google'}</Text>
-        </Pressable>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 16 }}>
-          <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} /><Text style={{ color: colors.muted, fontSize: 12 }}>or</Text><View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
-        </View>
-
         <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.pill, padding: 4, borderWidth: 1, borderColor: colors.border }}>
           {([['phone', 'Phone number', 'call-outline'], ['email', 'Email', 'mail-outline']] as const).map(([k, label, icon]) => (
             <Pressable key={k} onPress={() => setWay(k)} style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: way === k ? colors.primary : 'transparent' }}>
@@ -59,6 +50,16 @@ export default function Login() {
         </View>
 
         {way === 'phone' ? <PhoneLogin inp={inp} onDone={close} /> : <EmailLogin inp={inp} onDone={close} />}
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 22, marginBottom: 14 }}>
+          <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} /><Text style={{ color: colors.muted, fontSize: 12 }}>or</Text><View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
+        </View>
+
+        <Pressable onPress={google} disabled={gBusy} accessibilityRole="button" accessibilityLabel="Continue with Google"
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 13, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.border, backgroundColor: '#fff', opacity: gBusy ? 0.6 : 1 }}>
+          <Ionicons name="logo-google" size={18} color="#4285F4" />
+          <Text style={{ fontWeight: '700', color: colors.text, fontSize: 15 }}>{gBusy ? 'Opening Google…' : 'Continue with Google'}</Text>
+        </Pressable>
 
         <View style={{ marginTop: 28, padding: 14, borderRadius: radius.lg, backgroundColor: colors.tealSoft, alignItems: 'center' }}>
           <Text style={{ color: colors.tealText, fontWeight: '700', textAlign: 'center' }}>No account needed to look around</Text>

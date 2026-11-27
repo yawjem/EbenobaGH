@@ -7,6 +7,7 @@ import { ProductCard, FeedProduct } from '../../src/components/ProductCard';
 import { Empty } from '../../src/components/ui';
 import { track } from '../../src/lib/tracking';
 import { useResponsive } from '../../src/lib/responsive';
+import { ProductGridSkeleton } from '../../src/components/Skeleton';
 
 const COLS = 'id,title,price,display_price,image_url,in_stock,rating_avg,rating_count,category_id';
 const SORTS = [
@@ -22,7 +23,7 @@ export default function Explore() {
   const [sort, setSort] = useState('new');
   const [inStock, setInStock] = useState(false);
   const [items, setItems] = useState<FeedProduct[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => { if (params.q) setQ(params.q); }, [params.q]);
   useEffect(() => { if (params.cat) setCat(params.cat); }, [params.cat]);
@@ -72,8 +73,8 @@ export default function Explore() {
             : chip(item.label, inStock, () => setInStock((v) => !v), item.key)} />
       </View>
       <FlatList key={`c${cols}`} data={items} numColumns={cols} keyExtractor={(p) => p.id} contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 24 }}
-        renderItem={({ item }) => <ProductCard p={item} />} refreshing={loading} onRefresh={() => setQ((v) => v + '')}
-        ListEmptyComponent={loading ? null : <Empty text="No products found. Try another word or category." />} />
+        renderItem={({ item }) => <ProductCard p={item} />} refreshing={loading && items.length > 0} onRefresh={() => setQ((v) => v + '')}
+        ListEmptyComponent={loading ? <ProductGridSkeleton cols={cols} rows={3} /> : <Empty text="No products found. Try another word or category." />} />
     </View>
   );
 }

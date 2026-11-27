@@ -11,6 +11,7 @@ import { ProductCard, FeedProduct } from '../../src/components/ProductCard';
 import { Section } from '../../src/components/ui';
 import { useAuth } from '../../src/state/auth';
 import { useResponsive } from '../../src/lib/responsive';
+import { Skeleton, ProductRowSkeleton } from '../../src/components/Skeleton';
 
 const COLS = 'id,title,price,display_price,image_url,in_stock,rating_avg,rating_count';
 
@@ -24,8 +25,10 @@ export default function Home() {
   const [fresh, setFresh] = useState<FeedProduct[]>([]);
   const [featured, setFeatured] = useState<FeedProduct[]>([]);
   const [q, setQ] = useState('');
+  const [loaded, setLoaded] = useState(false);
 
   const load = async () => {
+   try {
     const nowIso = new Date().toISOString();
     const [c, f, n, d, k] = await Promise.all([
       supabase.from('campaigns').select('id,name,banner_url').eq('is_active', true).lte('starts_at', nowIso).gte('ends_at', nowIso),
@@ -41,6 +44,7 @@ export default function Home() {
       .sort((a, b) => (b.price - b.display_price) / b.price - (a.price - a.display_price) / a.price).slice(0, 10));
     if (session) { const r = await supabase.rpc('recommended_products', { p_limit: 10 }); setRecommended((r.data as any) ?? []); }
     else setRecommended([]);
+   } finally { setLoaded(true); }
   };
 
   useFocusEffect(useCallback(() => { load(); }, [session?.user.id]));
@@ -63,6 +67,15 @@ export default function Home() {
           </View>
         </View>
 
+        {!loaded ? (
+          <View>
+            <Skeleton h={120} r={radius.lg} style={{ margin: 12 }} />
+            <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 12, marginTop: 8 }}>
+              {[0, 1, 2, 3, 4].map((i) => <View key={i} style={{ alignItems: 'center', width: 70 }}><Skeleton w={64} h={64} r={20} /><Skeleton h={10} w={50} style={{ marginTop: 8 }} /></View>)}
+            </View>
+            {[0, 1].map((i) => <View key={i} style={{ marginTop: 22 }}><Skeleton h={16} w="40%" style={{ marginLeft: 12, marginBottom: 10 }} /><ProductRowSkeleton card={card} /></View>)}
+          </View>
+        ) : (<>
         {/* Promo banners: crimson gradient with a gold accent */}
         {campaigns.length > 0 && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 12, gap: 10 }}>
@@ -115,6 +128,8 @@ export default function Home() {
 
         <Section title="New arrivals" action={<View style={{ backgroundColor: colors.tealSoft, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill }}>
           <Text style={{ color: colors.tealText, fontSize: 12, fontWeight: '700' }}>Just in</Text></View>}>{row(fresh)}</Section>
+
+        </>)}
 
         {/* Trust strip */}
         <View style={{ flexDirection: 'row', margin: 12, marginTop: 20, backgroundColor: colors.tealSoft, borderRadius: radius.lg, padding: 14, justifyContent: 'space-around' }}>

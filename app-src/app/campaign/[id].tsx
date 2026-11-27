@@ -8,6 +8,7 @@ import { colors, radius } from '../../src/lib/theme';
 import { ProductCard, FeedProduct } from '../../src/components/ProductCard';
 import { Empty } from '../../src/components/ui';
 import { useResponsive } from '../../src/lib/responsive';
+import { ProductGridSkeleton } from '../../src/components/Skeleton';
 
 export default function Campaign() {
   const { cols } = useResponsive();
@@ -29,7 +30,7 @@ export default function Campaign() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Stack.Screen options={{ title: name }} />
-      {items === null ? <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
+      {items === null ? <View style={{ paddingTop: 12 }}><ProductGridSkeleton cols={cols} rows={3} /></View>
         : !items.length ? <Empty text="This offer has ended or has no products right now." />
         : (
           <FlatList key={`c${cols}`} data={items} keyExtractor={(p) => p.id} numColumns={cols}

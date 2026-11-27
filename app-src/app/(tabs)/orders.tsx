@@ -7,10 +7,11 @@ import { colors, radius } from '../../src/lib/theme';
 import { dateTime, ghs, STATUS_LABEL, STATUS_TEXT, STATUS_TINT } from '../../src/lib/format';
 import { Button, Empty } from '../../src/components/ui';
 import { column } from '../../src/lib/responsive';
+import { ListRowSkeleton } from '../../src/components/Skeleton';
 
 export default function Orders() {
   const { session } = useAuth();
-  const [orders, setOrders] = useState<any[]>([]);
+  const [orders, setOrders] = useState<any[] | null>(null);
 
   useFocusEffect(useCallback(() => {
     if (!session) return;
@@ -19,6 +20,7 @@ export default function Orders() {
   }, [session?.user.id]));
 
   if (!session) return <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}><Empty text="Sign in to see your orders." /><Button title="Sign in" onPress={() => router.push('/login')} /></View>;
+  if (orders === null) return <ListRowSkeleton count={4} image={false} />;
   if (!orders.length) return <Empty text="No orders yet." />;
 
   return (

@@ -9,11 +9,13 @@ import { ghs } from '../../src/lib/format';
 import { Button, Empty } from '../../src/components/ui';
 import { SwipeToDelete } from '../../src/components/SwipeToDelete';
 import { column } from '../../src/lib/responsive';
+import { ListRowSkeleton } from '../../src/components/Skeleton';
 
 export default function Cart() {
-  const { items, subtotal, setQty, remove } = useCart();
+  const { items, subtotal, setQty, remove, ready } = useCart();
   const { session } = useAuth();
 
+  if (!ready) return <ListRowSkeleton count={3} />;
   if (!items.length) return <Empty text="Your cart is empty. Browse products and tap “Add to cart”." />;
 
   return (

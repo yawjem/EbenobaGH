@@ -7,6 +7,7 @@ import { colors, radius } from '../../src/lib/theme';
 import { dateTime, ghs, STATUS_LABEL, STATUS_TEXT, STATUS_TINT, TIMELINE } from '../../src/lib/format';
 import { useCart } from '../../src/state/cart';
 import { column } from '../../src/lib/responsive';
+import { OrderSkeleton } from '../../src/components/Skeleton';
 
 // Tracking page: one order, one card per package ("Package 1 of 2"), each with its own live status.
 export default function OrderDetail() {
@@ -46,7 +47,7 @@ export default function OrderDetail() {
     if (order?.status === 'paid') pkgs.forEach((p) => (p.order_items ?? []).forEach((it: any) => cart.remove(it.variant_id)));
   }, [order?.status, pkgs.length]);
 
-  if (!order) return null;
+  if (!order) return <OrderSkeleton />;
 
   return (
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ ...column, padding: 16 }}>

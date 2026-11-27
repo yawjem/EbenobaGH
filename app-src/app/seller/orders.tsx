@@ -7,6 +7,7 @@ import { colors, radius } from '../../src/lib/theme';
 import { dateTime, ghs, STATUS_LABEL, STATUS_TEXT, STATUS_TINT } from '../../src/lib/format';
 import { Button, Empty } from '../../src/components/ui';
 import { column } from '../../src/lib/responsive';
+import { ListRowSkeleton } from '../../src/components/Skeleton';
 
 const TABS: [string, string[]][] = [
   ['To pack', ['paid', 'processing']],
@@ -90,7 +91,7 @@ export default function SellerOrders() {
         })}
       </View>
 
-      {loading ? <ActivityIndicator style={{ marginTop: 30 }} color={colors.primary} /> : tab === 4 && !term ? (
+      {loading ? <ListRowSkeleton count={4} image={false} /> : tab === 4 && !term ? (
         <FlatList data={returns} keyExtractor={(r) => r.id} contentContainerStyle={{ ...column, padding: 12 }} ListEmptyComponent={<Empty text="No return requests." />}
           renderItem={({ item: r }) => (
             <View style={{ padding: 12, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, marginBottom: 10 }}>

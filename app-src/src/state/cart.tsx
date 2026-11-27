@@ -9,7 +9,7 @@ export type CartItem = {
   price: number; image: string | null; qty: number; stock: number; shopName: string;
 };
 type Ctx = {
-  items: CartItem[]; count: number; subtotal: number;
+  items: CartItem[]; count: number; subtotal: number; ready: boolean;
   add: (i: Omit<CartItem, 'qty'>, qty?: number) => void;
   setQty: (variantId: string, qty: number) => void;
   remove: (variantId: string) => void;
@@ -29,7 +29,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => { if (ready) AsyncStorage.setItem(KEY, JSON.stringify(items)); }, [items, ready]);
 
   const value = useMemo<Ctx>(() => ({
-    items,
+    items, ready,
     count: items.reduce((n, i) => n + i.qty, 0),
     subtotal: items.reduce((n, i) => n + i.qty * i.price, 0),
     add: (i, qty = 1) => setItems((cur) => {
@@ -40,7 +40,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setQty: (id, qty) => setItems((cur) => cur.map((c) => c.variantId === id ? { ...c, qty: Math.max(1, Math.min(qty, c.stock || 99)) } : c)),
     remove: (id) => setItems((cur) => cur.filter((c) => c.variantId !== id)),
     clear: () => setItems([]),
-  }), [items]);
+  }), [items, ready]);
 
   return <CartCtx.Provider value={value}>{children}</CartCtx.Provider>;
 }

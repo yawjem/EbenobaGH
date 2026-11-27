@@ -12,6 +12,7 @@ import { toE164Gh, toLocalGh } from '../src/lib/phone';
 import { Button } from '../src/components/ui';
 import { countryName } from '../src/lib/countries';
 import { column } from '../src/lib/responsive';
+import { Skeleton } from '../src/components/Skeleton';
 
 type Opt = { method: string; method_label: string; kind: string; speed: string; speed_label: string; fee: number; min_days: number; max_days: number };
 const METHOD_HINT: Record<string, string> = {
@@ -143,7 +144,7 @@ export default function Checkout() {
         </View>)}
 
       <Text style={{ fontSize: 17, fontWeight: '800', color: colors.deep, marginTop: 24 }}>Delivery method</Text>
-      {opts === null && <ActivityIndicator color={colors.primary} style={{ marginTop: 12 }} />}
+      {opts === null && [0, 1, 2].map((i) => <Skeleton key={i} h={58} r={radius.md} style={{ marginTop: 8 }} />)}
       {opts !== null && !methods.length && (
         <Text style={{ color: colors.muted, marginTop: 8 }}>{addrId ? 'We cannot deliver this order to that address yet. Try another address or country.' : 'Choose an address to see delivery options.'}</Text>)}
       {methods.map((m) => {

@@ -11,6 +11,7 @@ import { useCart } from '../../src/state/cart';
 import { useAuth } from '../../src/state/auth';
 import { track } from '../../src/lib/tracking';
 import { useResponsive } from '../../src/lib/responsive';
+import { ProductPageSkeleton } from '../../src/components/Skeleton';
 
 const SLOT_LABEL: Record<string, string> = { in_use: 'Out of the box / in use', box: 'In the box' };
 
@@ -55,7 +56,7 @@ export default function ProductPage() {
     };
   }, [id, p?.category_id]);
 
-  if (!p) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+  if (!p) return <ProductPageSkeleton size={W} />;
 
   const gallery = media.length ? media : [{ id: 'x', url: p.image_url, slot: 'view' }];
   const variant = variants.find((v) => v.id === sel);
