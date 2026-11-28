@@ -1,5 +1,7 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View, ViewStyle } from 'react-native';
+import { Text } from './Text';
+import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../lib/theme';
 
 export function Button({ title, onPress, variant = 'primary', loading, disabled, style }:
@@ -24,8 +26,14 @@ export const Section = ({ title, action, children }: { title: string; action?: R
   </View>
 );
 
-export const Empty = ({ text }: { text: string }) => (
-  <View style={{ padding: 32, alignItems: 'center' }}><Text style={{ color: colors.muted, textAlign: 'center' }}>{text}</Text></View>
+export const Empty = ({ text, icon = 'bag-handle-outline', title }: { text: string; icon?: any; title?: string }) => (
+  <View style={{ padding: 32, alignItems: 'center' }}>
+    <View style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
+      <Ionicons name={icon} size={32} color={colors.primary} />
+    </View>
+    {!!title && <Text style={{ fontWeight: '700', fontSize: 16, color: colors.text, marginBottom: 6, textAlign: 'center' }}>{title}</Text>}
+    <Text style={{ color: colors.muted, textAlign: 'center', lineHeight: 21 }}>{text}</Text>
+  </View>
 );
 
 const b = StyleSheet.create({

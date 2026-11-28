@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, Text, TextInput, View, Pressable } from 'react-native';
+import { ActivityIndicator, ScrollView, View, Pressable } from 'react-native';
+import { Text, TextInput } from '../src/components/Text';
+import { Alert } from '../src/components/Dialog';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
@@ -72,7 +74,7 @@ export default function Checkout() {
   useEffect(() => { if (session) load(); }, [session?.user.id]);
 
   const saveAddress = async () => {
-    if (!f.recipient_name || !f.phone || !f.city) return Alert.alert('Missing details', 'Name, phone and city are required.');
+    if (!f.recipient_name || !f.phone || !f.city) return Alert.alert('Almost there', 'Please add your name, phone number and city so we know where to deliver.');
     let phone = f.phone.trim();
     if (!intl) {
       if (!toE164Gh(f.phone)) return Alert.alert('Check the phone number', 'Use a Ghana mobile number, e.g. 024 412 3456. The rider will call it.');
@@ -90,8 +92,8 @@ export default function Checkout() {
   };
 
   const pay = async () => {
-    if (!addrId) return Alert.alert('Choose a delivery address');
-    if (!chosen) return Alert.alert('Choose how you want it delivered');
+    if (!addrId) return Alert.alert('Where should we deliver?', 'Choose or add a delivery address first.');
+    if (!chosen) return Alert.alert('How would you like it delivered?', 'Pick a delivery method and a delivery time.');
     setBusy(true);
     // The server re-prices the cart, calculates delivery per package, creates the order
     // and returns a Paystack link. (Edge Function `checkout` — built next.)
@@ -100,7 +102,7 @@ export default function Checkout() {
     });
     setBusy(false);
     if (error || !data?.authorization_url) {
-      return Alert.alert('Checkout is not ready yet', error?.message ?? 'The payment service has not been connected.');
+      return Alert.alert('We could not start your payment', error?.message ?? 'The payment service has not been connected.');
     }
     // The cart is only emptied once payment is confirmed (see the order screen), so a cancelled payment loses nothing.
     await WebBrowser.openBrowserAsync(data.authorization_url);

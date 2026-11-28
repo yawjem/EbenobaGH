@@ -1,16 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Text, View } from 'react-native';
+import { Modal, View } from 'react-native';
+import { Text } from '../src/components/Text';
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider } from '../src/state/auth';
 import { CartProvider } from '../src/state/cart';
 import { loadTrackingState, setConsent } from '../src/lib/tracking';
 import { Button } from '../src/components/ui';
+import { DialogHost } from '../src/components/Dialog';
+import { fonts } from '../src/components/Text';
+import { useFonts } from 'expo-font';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
+import { Poppins_600SemiBold, Poppins_700Bold } from '@expo-google-fonts/poppins';
 import { colors } from '../src/lib/theme';
 import { getNotifications } from '../src/lib/notifications';
 
 export default function RootLayout() {
   const [askConsent, setAskConsent] = useState(false);
+  const [fontsReady, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Poppins_600SemiBold, Poppins_700Bold });
 
   useEffect(() => {
     loadTrackingState().then((c) => { if (c === null) setAskConsent(true); });
@@ -30,13 +37,16 @@ export default function RootLayout() {
     return () => sub.remove();
   }, []);
 
+  // Wait a moment for the fonts so text never flashes in a different style (if they fail to load, carry on without them).
+  if (!fontsReady && !fontError) return null;
+
   const answer = async (v: 'yes' | 'no') => { await setConsent(v); setAskConsent(false); };
 
   return (
     <AuthProvider>
       <CartProvider>
         <StatusBar style="dark" />
-        <Stack screenOptions={{ headerTintColor: colors.deep, headerTitleStyle: { color: colors.text }, contentStyle: { backgroundColor: colors.bg } }}>
+        <Stack screenOptions={{ headerTintColor: colors.deep, headerTitleStyle: { color: colors.text, fontFamily: fonts.heading, fontSize: 17 }, contentStyle: { backgroundColor: colors.bg } }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="product/[id]" options={{ title: '' }} />
           <Stack.Screen name="order/[id]" options={{ title: 'Order tracking' }} />
@@ -64,6 +74,7 @@ export default function RootLayout() {
             </View>
           </View>
         </Modal>
+        <DialogHost />
       </CartProvider>
     </AuthProvider>
   );

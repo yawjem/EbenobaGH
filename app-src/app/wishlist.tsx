@@ -22,5 +22,5 @@ export default function Wishlist() {
   }, []));
   if (items === null) return <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: 8 }}><ProductGridSkeleton cols={cols} rows={2} /></View>;
   return <FlatList key={`c${cols}`} style={{ backgroundColor: colors.bg }} data={items} numColumns={cols} keyExtractor={(p) => p.id} contentContainerStyle={{ padding: 8 }}
-    renderItem={({ item }) => <ProductCard p={item} />} ListEmptyComponent={<Empty text="Tap the heart on a product to save it here." />} />;
+    renderItem={({ item }) => <ProductCard p={item} />} ListEmptyComponent={<Empty icon="heart-outline" title="Nothing saved yet" text="Tap the heart on any product to keep it here for later." />} />;
 }

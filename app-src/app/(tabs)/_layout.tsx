@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../../src/lib/theme';
 import { useCart } from '../../src/state/cart';
 import { useAuth } from '../../src/state/auth';
+import { fonts } from '../../src/components/Text';
 
 export default function TabsLayout() {
   const { count } = useCart();
@@ -11,7 +12,8 @@ export default function TabsLayout() {
   const isSeller = profile?.role === 'seller'; // My Shop appears only after an admin approves the application
   const icon = (name: any) => ({ color, size }: { color: string; size: number }) => <Ionicons name={name} size={size} color={color} />;
   return (
-    <Tabs screenOptions={{ tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.muted, headerTintColor: colors.deep }}>
+    <Tabs screenOptions={{ tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.muted, headerTintColor: colors.deep,
+    tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 11 }, headerTitleStyle: { fontFamily: fonts.heading, fontSize: 17, color: colors.text } }}>
       <Tabs.Screen name="index" options={{ title: 'Home', headerShown: false, tabBarIcon: icon('home-outline') }} />
       <Tabs.Screen name="explore" options={{ title: 'Explore', tabBarIcon: icon('search-outline') }} />
       <Tabs.Screen name="cart" options={{ title: 'Cart', tabBarIcon: icon('cart-outline'),

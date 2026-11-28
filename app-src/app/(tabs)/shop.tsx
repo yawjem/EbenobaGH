@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Text } from '../../src/components/Text';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -36,7 +37,7 @@ export default function MyShop() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   if (loading) return <StatsSkeleton />;
-  if (!shop) return <Empty text="Your shop is not set up yet. If you applied, we will notify you when it is approved." />;
+  if (!shop) return <Empty icon="storefront-outline" title="Your shop is not ready yet" text="If you have applied, we will notify you as soon as it is approved." />;
 
   const todo = stats?.to_do ?? {};
   const bal = stats?.balance ?? {};

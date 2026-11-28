@@ -1,5 +1,6 @@
 import React from 'react';
-import { FlatList, Image, Pressable, Text, View } from 'react-native';
+import { FlatList, Image, Pressable, View } from 'react-native';
+import { Text } from '../../src/components/Text';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useCart } from '../../src/state/cart';
@@ -16,7 +17,7 @@ export default function Cart() {
   const { session } = useAuth();
 
   if (!ready) return <ListRowSkeleton count={3} />;
-  if (!items.length) return <Empty text="Your cart is empty. Browse products and tap “Add to cart”." />;
+  if (!items.length) return <Empty icon="cart-outline" title="Your cart is empty" text="Find something you love and tap “Add to cart”." />;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>

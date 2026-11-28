@@ -364,3 +364,21 @@ describe('personalised promo + brevo sender', () => {
     expect(parseSender('orders@x.com')).toEqual({ name: 'Ebenoba GH', email: 'orders@x.com' });
   });
 });
+
+describe('status emails (update 6)', () => {
+  test('new steps, tracker and rider wording', async () => {
+    const { messageFor, emailHtml } = await import('../_shared/templates.ts');
+    const proc = messageFor('package_processing', { order_number: 'EB-1', shop_name: 'Kofi Hub' })!;
+    expect(proc.body).toContain('Kofi Hub');
+    expect(proc.channels).toEqual(['push', 'email']);
+    const asg = messageFor('package_assigned', { order_number: 'EB-1', rider_name: 'Kwame' })!;
+    expect(asg.body).toContain('rider Kwame');
+    expect(messageFor('package_assigned', { order_number: 'EB-1' })!.body).toContain('one of our riders');
+    expect(messageFor('package_in_transit', { order_number: 'EB-1', delivery_method: 'rider' })!.body).toContain('picked up');
+    expect(messageFor('package_in_transit', { order_number: 'EB-1', delivery_method: 'courier' })!.body).not.toContain('picked up');
+    const html = emailHtml('Ama Mensah', messageFor('package_in_transit', { order_number: 'EB-1' })!, 'package_in_transit');
+    expect(html).toContain('On its way'); expect(html).toContain('Rider assigned');
+    expect(emailHtml('Ama', messageFor('package_cancelled', { order_number: 'EB-1' })!, 'package_cancelled')).not.toContain('Rider assigned'); // no tracker when cancelled
+  });
+});
+

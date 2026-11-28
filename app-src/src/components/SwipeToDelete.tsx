@@ -1,7 +1,8 @@
 // Swipe a row left to reveal a red "Remove" button; swipe far enough (or tap it) to delete.
 // Uses only React Native's built-in PanResponder + Animated, so it needs no extra packages.
 import React, { useRef } from 'react';
-import { Animated, PanResponder, Pressable, Text, View } from 'react-native';
+import { Animated, PanResponder, Pressable, View } from 'react-native';
+import { Text } from './Text';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../lib/theme';
 

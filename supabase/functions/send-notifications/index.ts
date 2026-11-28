@@ -45,10 +45,13 @@ Deno.serve(async (req) => {
     const phone = normalizeGhPhone(prof.phone);
     if (wanted.includes('sms') && phone) tasks.push(sendSms(phone, `Ebenoba GH: ${msg.body}`));
     if (wanted.includes('email') && prof.email && !prof.email.endsWith('@users.ebenoba.app'))
-      tasks.push(sendEmail(prof.email, `${msg.title} — ${job.payload?.order_number ?? 'Ebenoba GH'}`, emailHtml(prof.full_name, msg)));
+      tasks.push(sendEmail(prof.email, `${msg.title} — ${job.payload?.order_number ?? 'Ebenoba GH'}`, emailHtml(prof.full_name, msg, job.kind)));
 
     const results = await Promise.all(tasks);
-    results.filter((r) => !r.ok).forEach((r) => console.error(`notification ${job.id} (${job.kind}) channel failed:`, r.detail));
+    const failures = results.filter((r) => !r.ok);
+    failures.forEach((r) => console.error(`notification ${job.id} (${job.kind}) channel failed:`, r.detail));
+    // Keep the reason on the row, so "why did this customer not get an email?" is one SQL query away.
+    await admin.from('notification_outbox').update({ last_error: failures.length ? failures.map((r) => r.detail).join(' | ').slice(0, 500) : null }).eq('id', job.id);
 
     // Delivered on at least one channel (or the customer has no reachable channel): done.
     // Only retry when every attempted channel failed, so a customer is never texted twice.

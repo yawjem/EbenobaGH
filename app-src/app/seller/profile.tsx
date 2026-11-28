@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '../../src/components/Text';
+import { Alert } from '../../src/components/Dialog';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../../src/lib/supabase';
@@ -47,7 +49,7 @@ export default function ShopProfile() {
     const b = await supabase.from('shop_payout_details').upsert({ shop_id: shop.id, momo_network: pay.momo_number ? pay.momo_network : null, momo_number: pay.momo_number.replace(/\s/g, '') || null, bank_name: pay.bank_name || null, bank_account_number: pay.bank_account_number || null, updated_at: new Date().toISOString() });
     setBusy(false);
     if (a.error || b.error) return Alert.alert('Could not save', (a.error ?? b.error)!.message);
-    reload(); Alert.alert('Saved', 'Your business profile is updated.', [{ text: 'OK', onPress: () => router.back() }]);
+    reload(); Alert.alert('Saved', 'Your business profile is updated.', [{ text: 'Great', onPress: () => router.back() }], 'success');
   };
 
   const inp = { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 12, marginTop: 6, backgroundColor: '#fff' } as const;

@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, Image, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { FlatList, Image, Pressable, ScrollView, Share, View } from 'react-native';
+import { Text } from '../../src/components/Text';
+import { Alert } from '../../src/components/Dialog';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../../src/lib/supabase';
@@ -69,7 +71,7 @@ export default function ProductPage() {
     cart.add({ variantId: variant.id, productId: p.id, title: p.title, variantLabel: variant.label, price: unit,
       image: p.image_url, stock: variant.stock_qty, shopName: p.shop_name });
     track({ event_type: 'cart_add', product_id: p.id, category_id: p.category_id });
-    Alert.alert('Added to cart', p.title, [{ text: 'Keep shopping' }, { text: 'View cart', onPress: () => router.push('/cart') }]);
+    Alert.alert('Added to your cart', p.title, [{ text: 'Keep shopping', style: 'cancel' }, { text: 'View cart', onPress: () => router.push('/cart') }], 'success');
   };
 
   const toggleWish = async () => {

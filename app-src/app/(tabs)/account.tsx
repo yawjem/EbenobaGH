@@ -1,5 +1,7 @@
 import React from 'react';
-import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, Switch, View } from 'react-native';
+import { Text } from '../../src/components/Text';
+import { Alert } from '../../src/components/Dialog';
 import { router, useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { supabase } from '../../src/lib/supabase';
@@ -10,6 +12,7 @@ import { Button } from '../../src/components/ui';
 import { getConsent, setConsent } from '../../src/lib/tracking';
 import { toLocalGh } from '../../src/lib/phone';
 import { column } from '../../src/lib/responsive';
+import { LinkedAccounts } from '../../src/components/LinkedAccounts';
 
 export default function Account() {
   const { session, profile, refreshProfile } = useAuth();
@@ -40,6 +43,8 @@ export default function Account() {
       {row('My orders', () => router.push('/orders'))}
       {profile?.role === 'buyer' && row('Sell on Ebenoba GH — open a shop', () => router.push('/seller/apply'))}
 
+      <LinkedAccounts />
+
       <View style={{ padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderColor: colors.border }}>
         <View style={{ flex: 1, paddingRight: 12 }}><Text style={{ fontWeight: '600' }}>Offer notifications</Text>
           <Text style={{ color: colors.muted, fontSize: 12 }}>Occasional discounts on things you liked. Order updates are always sent.</Text></View>
@@ -55,7 +60,7 @@ export default function Account() {
       </View>
 
       <View style={{ padding: 16 }}>
-        <Button variant="outline" title="Sign out" onPress={() => Alert.alert('Sign out?', '', [{ text: 'Cancel' }, { text: 'Sign out', style: 'destructive', onPress: async () => { await clearPushToken(session.user.id); await supabase.auth.signOut(); } }])} />
+        <Button variant="outline" title="Sign out" onPress={() => Alert.alert('Sign out?', 'You can sign back in any time.', [{ text: 'Cancel' }, { text: 'Sign out', style: 'destructive', onPress: async () => { await clearPushToken(session.user.id); await supabase.auth.signOut(); } }])} />
       </View>
     </ScrollView>
   );

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
+import { Text, TextInput } from '../../src/components/Text';
 import { useLocalSearchParams } from 'expo-router';
 import { supabase } from '../../src/lib/supabase';
 import { colors, radius } from '../../src/lib/theme';
@@ -74,7 +75,7 @@ export default function Explore() {
       </View>
       <FlatList key={`c${cols}`} data={items} numColumns={cols} keyExtractor={(p) => p.id} contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 24 }}
         renderItem={({ item }) => <ProductCard p={item} />} refreshing={loading && items.length > 0} onRefresh={() => setQ((v) => v + '')}
-        ListEmptyComponent={loading ? <ProductGridSkeleton cols={cols} rows={3} /> : <Empty text="No products found. Try another word or category." />} />
+        ListEmptyComponent={loading ? <ProductGridSkeleton cols={cols} rows={3} /> : <Empty icon="search-outline" title="Nothing found" text="Try another word, or pick a category." />} />
     </View>
   );
 }

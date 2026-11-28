@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '../src/components/Text';
+import { Alert } from '../src/components/Dialog';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../src/lib/supabase';
@@ -92,7 +94,7 @@ function PhoneLogin({ inp, onDone }: { inp: any; onDone: () => void }) {
   };
 
   const verify = async () => {
-    if (!/^\d{6}$/.test(code)) return Alert.alert('Enter the 6-digit code from the SMS');
+    if (!/^\d{6}$/.test(code)) return Alert.alert('Enter your code', 'Type the 6 digits we sent by SMS.');
     setBusy(true);
     const { error } = await supabase.auth.verifyOtp({ phone: e164!, token: code, type: 'sms' });
     setBusy(false);
@@ -150,7 +152,7 @@ function EmailLogin({ inp, onDone }: { inp: any; onDone: () => void }) {
       // Signed up before but never typed the code: send a fresh one
       if (/not confirmed/i.test(res.error.message)) {
         await supabase.auth.resend({ type: 'signup', email: email.trim() });
-        Alert.alert('Confirm your email', 'We sent a new 6-digit code to your email.');
+        Alert.alert('Check your inbox', 'We sent a new 6-digit code to your email.', undefined, 'success');
         return toCodeStep();
       }
       return Alert.alert(mode === 'in' ? 'Could not sign in' : 'Could not sign up', friendly(res.error.message));
@@ -161,7 +163,7 @@ function EmailLogin({ inp, onDone }: { inp: any; onDone: () => void }) {
   };
 
   const verify = async () => {
-    if (!/^\d{6}$/.test(code)) return Alert.alert('Enter the 6-digit code from your email');
+    if (!/^\d{6}$/.test(code)) return Alert.alert('Enter your code', 'Type the 6 digits we sent to your email.');
     setBusy(true);
     const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code, type: 'signup' });
     setBusy(false);

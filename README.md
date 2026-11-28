@@ -100,6 +100,16 @@ The runnable app is `app-src/ebenoba-app` (made by `setup.sh`), but the source o
 2. Supabase → Authentication → Providers → Google → paste the Client ID and Secret, enable.
 3. Supabase → Authentication → URL Configuration → add to *Redirect URLs*: `ebenoba://**` and (for Expo Go testing only) `exp://**`.
 
+## Messages, fonts and linked accounts (update 6)
+- **Themed messages.** Screens import `Alert` from `src/components/Dialog` (same shape as React Native's `Alert.alert`). No buttons gives a toast that slides in and fades; buttons give a themed dialog. `<DialogHost />` is mounted once in `app/_layout.tsx`. Also available: `toast()` and `confirm()`.
+- **Fonts.** Poppins for bold text, Inter for the rest, applied through `Text` and `TextInput` in `src/components/Text.tsx` (import those instead of the React Native ones). One-time install: `npx expo install expo-font @expo-google-fonts/inter @expo-google-fonts/poppins`.
+- **Linked accounts.** Account tab, "Ways to sign in": add email + password, a phone number, or Google to the same account. Run migration `010_link_accounts.sql` so a new email or phone is copied to the profile. In Supabase: Authentication, Sign In / Providers, turn on **Allow manual linking**; Authentication, Emails, Templates, **Change Email Address**: the body must contain `{{ .Token }}` so people get a 6-digit code. Adding a phone sends an SMS, so it needs the Brevo SMS sender ID to be approved.
+
+## Customer status emails
+Every package step sends the customer a push and an email (SMS too on the shipping steps): payment received, shop preparing, packed, rider assigned, shipped, picked up and on its way (with the delivery code for our riders), ready for pickup, delivered, cancelled. The email has a five-step progress strip. Wording and channels: `supabase/functions/_shared/templates.ts`. If a customer did not get a message, run in the SQL Editor:
+`select id, kind, status, attempts, last_error, created_at from notification_outbox order by id desc limit 20;`
+`last_error` shows why (for example an unverified sender in Brevo). After editing `templates.ts`, redeploy: `supabase functions deploy send-notifications --no-verify-jwt`. Needs migration `011_status_emails.sql`.
+
 ## Delivery options
 Customers pick ONE method and ONE time for the whole order. Ghana: Ebenoba Rider, Shaq Express, Seamless Courier Service. Other countries: FedEx (only countries in an active zone).
 Price = base x method factor x time multiplier; international base = zone base + per-kg x weight (sellers enter product weight). Everything is editable in the admin dashboard under **Delivery options**; the seeded FedEx zones and prices are placeholders.

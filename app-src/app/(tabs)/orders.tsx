@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
+import { Text } from '../../src/components/Text';
 import { router, useFocusEffect } from 'expo-router';
 import { supabase } from '../../src/lib/supabase';
 import { useAuth } from '../../src/state/auth';
@@ -19,9 +20,9 @@ export default function Orders() {
       .order('created_at', { ascending: false }).then(({ data }) => setOrders(data ?? []));
   }, [session?.user.id]));
 
-  if (!session) return <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}><Empty text="Sign in to see your orders." /><Button title="Sign in" onPress={() => router.push('/login')} /></View>;
+  if (!session) return <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}><Empty icon="receipt-outline" title="Your orders live here" text="Sign in to see and track everything you have bought." /><Button title="Sign in" onPress={() => router.push('/login')} /></View>;
   if (orders === null) return <ListRowSkeleton count={4} image={false} />;
-  if (!orders.length) return <Empty text="No orders yet." />;
+  if (!orders.length) return <Empty icon="cube-outline" title="No orders yet" text="When you place an order, you can follow it here, step by step." />;
 
   return (
     <FlatList data={orders} keyExtractor={(o) => o.id} contentContainerStyle={{ ...column, padding: 12 }} style={{ backgroundColor: colors.bg }}

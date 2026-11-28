@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, Pressable, View } from 'react-native';
+import { Text } from '../../src/components/Text';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../../src/lib/supabase';
@@ -28,7 +29,7 @@ export default function SellerProducts() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       {loading ? <ListRowSkeleton count={5} /> : (
         <FlatList data={rows} keyExtractor={(p) => p.id} contentContainerStyle={{ ...column, padding: 12, paddingBottom: 90 }}
-          ListEmptyComponent={<Empty text="No products yet. Tap “Add product” to list your first item." />}
+          ListEmptyComponent={<Empty icon="cube-outline" title="Your shelf is empty" text="Tap “Add product” to list your first item and start selling." />}
           renderItem={({ item: p }) => {
             const media = [...(p.product_media ?? [])].sort((a: any, b: any) => Number(b.is_primary) - Number(a.is_primary) || a.position - b.position)[0];
             const stock = (p.product_variants ?? []).filter((v: any) => v.is_active).reduce((n: number, v: any) => n + v.stock_qty, 0);

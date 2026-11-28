@@ -6,14 +6,11 @@ import { supabase } from './supabase';
 
 WebBrowser.maybeCompleteAuthSession();
 
-export async function signInWithGoogle(): Promise<{ ok: boolean; cancelled?: boolean; error?: string }> {
-  const redirectTo = Linking.createURL('auth-callback');   // ebenoba://auth-callback (or exp://… in Expo Go)
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: 'google', options: { redirectTo, skipBrowserRedirect: true },
-  });
-  if (error || !data?.url) return { ok: false, error: error?.message ?? 'Could not start Google sign-in.' };
+type Out = { ok: boolean; cancelled?: boolean; error?: string };
 
-  const res = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+// Opens the Google page Supabase gave us, waits for the return trip, and turns what comes back into a session.
+async function finish(url: string, redirectTo: string): Promise<Out> {
+  const res = await WebBrowser.openAuthSessionAsync(url, redirectTo);
   if (res.type !== 'success' || !res.url) return { ok: false, cancelled: true };
 
   // Tokens come back after "#" (or a one-time "code" after "?" if PKCE is on)
@@ -31,4 +28,23 @@ export async function signInWithGoogle(): Promise<{ ok: boolean; cancelled?: boo
     return r.error ? { ok: false, error: r.error.message } : { ok: true };
   }
   return { ok: false, error: 'Google did not return a sign-in. Please try again.' };
+}
+
+export async function signInWithGoogle(): Promise<Out> {
+  const redirectTo = Linking.createURL('auth-callback');   // ebenoba://auth-callback (or exp://… in Expo Go)
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google', options: { redirectTo, skipBrowserRedirect: true },
+  });
+  if (error || !data?.url) return { ok: false, error: error?.message ?? 'Could not start Google sign-in.' };
+  return finish(data.url, redirectTo);
+}
+
+// Adds Google to the account that is signed in right now (needs "Allow manual linking" in Supabase Auth settings).
+export async function linkGoogle(): Promise<Out> {
+  const redirectTo = Linking.createURL('auth-callback');
+  const { data, error } = await supabase.auth.linkIdentity({
+    provider: 'google', options: { redirectTo, skipBrowserRedirect: true },
+  });
+  if (error || !data?.url) return { ok: false, error: error?.message ?? 'Could not start linking.' };
+  return finish(data.url, redirectTo);
 }

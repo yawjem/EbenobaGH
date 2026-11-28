@@ -15,5 +15,10 @@ for f in app/login.tsx src/components/Skeleton.tsx src/lib/oauth.ts; do
   [ -f "$APP/$f" ] && echo "OK      $APP/$f" || echo "MISSING $APP/$f"
 done
 grep -q "Continue with Google" "$APP/app/login.tsx" && echo "OK      Google button is in the app" || echo "PROBLEM Google button NOT found in $APP/app/login.tsx"
+# Update 6 uses the Poppins and Inter fonts: the app will not start without these packages.
+if ! grep -q '"@expo-google-fonts/poppins"' "$APP/package.json"; then
+  echo
+  echo "!! One-time install needed (fonts). Run:   cd $APP   then   npx expo install expo-font @expo-google-fonts/inter @expo-google-fonts/poppins"
+fi
 echo
 echo "Now run:   cd $APP   then   npx expo install expo-linking   then   npx expo start -c"

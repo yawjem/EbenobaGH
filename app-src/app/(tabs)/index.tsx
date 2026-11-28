@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
-import { FlatList, Image, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { FlatList, Image, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '../../src/components/Text';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -26,17 +27,23 @@ export default function Home() {
   const [featured, setFeatured] = useState<FeedProduct[]>([]);
   const [q, setQ] = useState('');
   const [loaded, setLoaded] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   const load = async () => {
    try {
+    setErr(null);
     const nowIso = new Date().toISOString();
-    const [c, f, n, d, k] = await Promise.all([
+    // Give up after 15 s instead of showing grey boxes forever.
+    const timeout = new Promise<never>((_, rej) => setTimeout(() => rej(new Error('Timed out: the server did not answer in 15 seconds. Check your internet, and that your Supabase project is not paused.')), 15000));
+    const [c, f, n, d, k] = await Promise.race([timeout, Promise.all([
       supabase.from('campaigns').select('id,name,banner_url').eq('is_active', true).lte('starts_at', nowIso).gte('ends_at', nowIso),
       supabase.from('product_feed').select(COLS).eq('is_featured', true).limit(10),
       supabase.from('product_feed').select(COLS).order('created_at', { ascending: false }).limit(10),
       supabase.from('product_feed').select(COLS).limit(60),
       supabase.from('categories').select('id,name').is('parent_id', null).order('position').limit(12),
-    ]);
+    ])]);
+    const bad = [c, f, n, d, k].find((r: any) => r.error);
+    if (bad) { console.warn('Home load error:', (bad as any).error); setErr((bad as any).error.message); }
     setCampaigns(c.data ?? []); setCats(k.data ?? []);
     setFeatured((f.data as any) ?? []); setFresh((n.data as any) ?? []);
     // "Hot deals" = biggest % off among a recent slice
@@ -44,7 +51,8 @@ export default function Home() {
       .sort((a, b) => (b.price - b.display_price) / b.price - (a.price - a.display_price) / a.price).slice(0, 10));
     if (session) { const r = await supabase.rpc('recommended_products', { p_limit: 10 }); setRecommended((r.data as any) ?? []); }
     else setRecommended([]);
-   } finally { setLoaded(true); }
+   } catch (e: any) { console.warn('Home load failed:', e); setErr(e?.message ?? 'Could not load products.'); }
+   finally { setLoaded(true); }
   };
 
   useFocusEffect(useCallback(() => { load(); }, [session?.user.id]));
@@ -74,6 +82,15 @@ export default function Home() {
               {[0, 1, 2, 3, 4].map((i) => <View key={i} style={{ alignItems: 'center', width: 70 }}><Skeleton w={64} h={64} r={20} /><Skeleton h={10} w={50} style={{ marginTop: 8 }} /></View>)}
             </View>
             {[0, 1].map((i) => <View key={i} style={{ marginTop: 22 }}><Skeleton h={16} w="40%" style={{ marginLeft: 12, marginBottom: 10 }} /><ProductRowSkeleton card={card} /></View>)}
+          </View>
+        ) : err ? (
+          <View style={{ margin: 16, padding: 18, borderRadius: radius.md, backgroundColor: colors.blush, alignItems: 'center' }}>
+            <Ionicons name="cloud-offline-outline" size={32} color={colors.primary} />
+            <Text style={{ fontWeight: '800', color: colors.deep, marginTop: 8 }}>Could not load products</Text>
+            <Text style={{ color: colors.muted, textAlign: 'center', marginTop: 6 }}>{err}</Text>
+            <Pressable onPress={() => { setLoaded(false); load(); }} style={{ marginTop: 14, backgroundColor: colors.primary, paddingHorizontal: 22, paddingVertical: 10, borderRadius: radius.pill }}>
+              <Text style={{ color: '#fff', fontWeight: '800' }}>Try again</Text>
+            </Pressable>
           </View>
         ) : (<>
         {/* Promo banners: crimson gradient with a gold accent */}

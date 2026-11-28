@@ -1,6 +1,7 @@
 // "See all" page for an offer banner: every product the offer applies to, biggest discount first.
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, View } from 'react-native';
+import { Text } from '../../src/components/Text';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../../src/lib/supabase';
@@ -31,7 +32,7 @@ export default function Campaign() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Stack.Screen options={{ title: name }} />
       {items === null ? <View style={{ paddingTop: 12 }}><ProductGridSkeleton cols={cols} rows={3} /></View>
-        : !items.length ? <Empty text="This offer has ended or has no products right now." />
+        : !items.length ? <Empty icon="pricetag-outline" title="This offer has ended" text="Check the home page for what is on sale right now." />
         : (
           <FlatList key={`c${cols}`} data={items} keyExtractor={(p) => p.id} numColumns={cols}
             columnWrapperStyle={{ gap: 8, paddingHorizontal: 12 }} contentContainerStyle={{ paddingBottom: 24 }}

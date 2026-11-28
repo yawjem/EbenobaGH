@@ -4,7 +4,7 @@
 export type Channel = 'push' | 'sms' | 'email';
 export type Message = { title: string; body: string; channels: Channel[] };
 
-type P = { order_number?: string; shop_name?: string; reason?: string | null; pin?: string | null; courier_name?: string | null; tracking_number?: string | null };
+type P = { order_number?: string; shop_name?: string; reason?: string | null; pin?: string | null; courier_name?: string | null; tracking_number?: string | null; rider_name?: string | null; delivery_method?: string | null };
 
 const courier = (p: P) =>
   p.courier_name ? ` Courier: ${p.courier_name}${p.tracking_number ? `, tracking no. ${p.tracking_number}` : ''}.` : '';
@@ -15,12 +15,18 @@ export function messageFor(kind: string, p: P): Message | null {
   switch (kind) {
     case 'package_paid':
       return { title: 'Payment received', body: `Thank you! We received your payment for order ${n}. Your items are being prepared.`, channels: ['push', 'email'] };
+    case 'package_processing':
+      return { title: 'The shop is preparing your order', body: `${p.shop_name ?? 'The shop'} is packing your items (order ${n}). We will tell you as soon as it is ready.`, channels: ['push', 'email'] };
     case 'package_ready':
       return { title: 'Waiting to be shipped', body: `Your package${from} (order ${n}) is packed and waiting to be shipped.`, channels: ['push', 'sms', 'email'] };
+    case 'package_assigned': {
+      const who = p.rider_name ? `our rider ${p.rider_name}` : 'one of our riders';
+      return { title: 'A rider is assigned', body: `Your package${from} (order ${n}) has been given to ${who}. We will tell you again when it has been picked up.`, channels: ['push', 'email'] };
+    }
     case 'package_dispatched':
       return { title: 'Your package has shipped', body: `Your package${from} (order ${n}) has been shipped.${courier(p)}`, channels: ['push', 'sms', 'email'] };
     case 'package_in_transit':
-      return { title: 'Your package is on its way', body: `Your package${from} (order ${n}) is on its way to you.${courier(p)}${p.pin ? ` Your delivery code is ${p.pin}. Give it to the rider only when you have your items.` : ''}`, channels: ['push', 'sms', 'email'] };
+      return { title: 'Your package is on its way', body: `Your package${from} (order ${n}) ${p.delivery_method === 'rider' ? 'has been picked up and ' : ''}is on its way to you.${courier(p)}${p.pin ? ` Your delivery code is ${p.pin}. Give it to the rider only when you have your items.` : ''}`, channels: ['push', 'sms', 'email'] };
     case 'package_awaiting_pickup':
       return { title: 'Ready for pickup', body: `Your package${from} (order ${n}) is waiting to be picked up. Please bring your order number.`, channels: ['push', 'sms', 'email'] };
     case 'package_delivered':
@@ -62,12 +68,31 @@ export const otpMessage = (code: string) => `Ebenoba GH: your login code is ${co
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
-export const emailHtml = (name: string | null, m: Message) => `<!doctype html><html><body style="margin:0;background:#FAF7F7;font-family:Arial,Helvetica,sans-serif">
+// Progress strip shown in the email: which of the five steps the package has reached.
+const STEPS = ['Confirmed', 'Packed', 'Rider assigned', 'On its way', 'Delivered'];
+const STEP_OF: Record<string, number> = {
+  package_paid: 0, package_processing: 0, package_ready: 1, package_assigned: 2,
+  package_dispatched: 3, package_in_transit: 3, package_delivered: 4,
+};
+const tracker = (kind?: string) => {
+  const at = kind !== undefined ? STEP_OF[kind] : undefined;
+  if (at === undefined) return '';
+  const cells = STEPS.map((label, i) => {
+    const done = i <= at;
+    return `<td align="center" style="width:20%;padding:0 2px"><div style="height:6px;border-radius:3px;background:${done ? '#D50100' : '#EDE7E8'}"></div>`
+      + `<div style="font-size:11px;margin-top:6px;color:${i === at ? '#88050D' : '#6B6466'};font-weight:${i === at ? 'bold' : 'normal'}">${label}</div></td>`;
+  }).join('');
+  return `<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px"><tr>${cells}</tr></table>`;
+};
+
+export const emailHtml = (name: string | null, m: Message, kind?: string) => `<!doctype html><html><body style="margin:0;background:#FAF7F7;font-family:Arial,Helvetica,sans-serif">
 <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table width="520" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #EDE7E8">
 <tr><td style="background:#D50100;color:#fff;padding:18px 24px;font-size:20px;font-weight:bold">Ebenoba GH</td></tr>
 <tr><td style="padding:24px;color:#1F1A1B;font-size:15px;line-height:22px">
 <div style="font-size:18px;font-weight:bold;color:#88050D;margin-bottom:10px">${esc(m.title)}</div>
 ${name ? `<div>Hi ${esc(name.split(' ')[0])},</div>` : ''}<div style="margin-top:8px">${esc(m.body)}</div>
-<div style="margin-top:20px;color:#6B6466;font-size:12px">Open the Ebenoba GH app and tap Orders to track your package.</div></td></tr>
+${tracker(kind)}
+<div style="margin-top:22px;color:#6B6466;font-size:12px">Open the Ebenoba GH app and tap Orders to follow your package at any time.</div></td></tr>
+<tr><td style="background:#FAF7F7;color:#6B6466;font-size:11px;padding:14px 24px;text-align:center">Ebenoba GH · Ghana's marketplace. Need help? Reply to this email.</td></tr>
 </table></td></tr></table></body></html>`;

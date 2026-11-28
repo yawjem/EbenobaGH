@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Text, View, Pressable } from 'react-native';
+import { View, Pressable } from 'react-native';
+import { Text } from './Text';
 import { colors, radius } from '../lib/theme';
 import { ghs } from '../lib/format';
 

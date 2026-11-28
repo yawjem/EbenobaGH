@@ -1,5 +1,7 @@
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, Pressable, View } from 'react-native';
+import { Text, TextInput } from '../../src/components/Text';
+import { Alert } from '../../src/components/Dialog';
 import { useFocusEffect } from 'expo-router';
 import { supabase } from '../../src/lib/supabase';
 import { useMyShop } from '../../src/lib/seller';
@@ -92,7 +94,7 @@ export default function SellerOrders() {
       </View>
 
       {loading ? <ListRowSkeleton count={4} image={false} /> : tab === 4 && !term ? (
-        <FlatList data={returns} keyExtractor={(r) => r.id} contentContainerStyle={{ ...column, padding: 12 }} ListEmptyComponent={<Empty text="No return requests." />}
+        <FlatList data={returns} keyExtractor={(r) => r.id} contentContainerStyle={{ ...column, padding: 12 }} ListEmptyComponent={<Empty icon="return-down-back-outline" title="No returns" text="When a customer asks to return something, it shows up here." />}
           renderItem={({ item: r }) => (
             <View style={{ padding: 12, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, marginBottom: 10 }}>
               <Text style={{ fontWeight: '800' }}>{r.packages?.order_number} · {r.order_items?.title ?? 'Item'} × {r.order_items?.quantity ?? 1}</Text>
