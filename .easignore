@@ -1,0 +1,21 @@
+# Which files EAS uploads when it builds the phone app. (EAS reads THIS instead of .gitignore.)
+# The app lives in app-src/ebenoba-app, which .gitignore hides from GitHub on purpose, so EAS needs its own list.
+# Build tools and caches (EAS installs packages itself)
+node_modules
+.next
+.expo
+dist
+*.tsbuildinfo
+.git
+# Not part of the phone app
+/web
+/supabase
+/app-src/app
+/app-src/src
+/app-src/assets
+# Secrets: never upload
+/.env
+.env.local
+.env.*.local
+# Note: app-src/ebenoba-app/.env IS uploaded on purpose. It holds only the public Supabase URL and anon key,
+# which every installed app contains anyway. Never put a secret key in it.

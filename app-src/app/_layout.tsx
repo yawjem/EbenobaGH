@@ -8,6 +8,7 @@ import { CartProvider } from '../src/state/cart';
 import { loadTrackingState, setConsent } from '../src/lib/tracking';
 import { Button } from '../src/components/ui';
 import { DialogHost } from '../src/components/Dialog';
+import { OrderWatcher } from '../src/components/OrderWatcher';
 import { fonts } from '../src/components/Text';
 import { useFonts } from 'expo-font';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
@@ -75,6 +76,7 @@ export default function RootLayout() {
           </View>
         </Modal>
         <DialogHost />
+        <OrderWatcher />
       </CartProvider>
     </AuthProvider>
   );

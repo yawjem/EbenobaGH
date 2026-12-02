@@ -10,6 +10,7 @@ echo "Runnable app folder: $APP"
 cp -r app-src/app/.    "$APP/app/"
 cp -r app-src/src/.    "$APP/src/"
 cp -r app-src/assets/. "$APP/assets/"
+[ -f app-src/eas.json ] && [ ! -f "$APP/eas.json" ] && cp app-src/eas.json "$APP/eas.json" && echo "Added eas.json."
 echo "Copied app, src and assets."
 for f in app/login.tsx src/components/Skeleton.tsx src/lib/oauth.ts; do
   [ -f "$APP/$f" ] && echo "OK      $APP/$f" || echo "MISSING $APP/$f"

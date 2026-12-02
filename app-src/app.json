@@ -7,13 +7,57 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": { "image": "./assets/splash.png", "resizeMode": "contain", "backgroundColor": "#FFFFFF" },
-    "android": {
-      "package": "com.ebenoba.app",
-      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "backgroundColor": "#FFFFFF" }
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
     },
-    "ios": { "bundleIdentifier": "com.ebenoba.app", "supportsTablet": false },
-    "plugins": ["expo-router", ["expo-notifications", { "color": "#D50100" }], ["expo-image-picker", { "photosPermission": "Ebenoba GH needs your photos so you can add pictures of your shop and products." }]],
-    "experiments": { "typedRoutes": false }
+   "android": {
+  "package": "com.ebenoba.app",
+  "googleServicesFile": "./google-services.json",
+  "adaptiveIcon": {
+    "foregroundImage": "./assets/adaptive-icon.png",
+    "backgroundColor": "#FFFFFF"
+  },
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "com.ebenoba.app",
+      "supportsTablet": false
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-notifications",
+        {
+          "color": "#D50100"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Ebenoba GH needs your photos so you can add pictures of your shop and products."
+        }
+      ],
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "fb8c5228-6161-45a3-9522-a48c35fc308f"
+      }
+    },
+    "owner": "ase26"
   }
 }

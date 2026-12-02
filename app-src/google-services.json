@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "547651986648",
+    "project_id": "ebenoba-gh-7bdfd",
+    "storage_bucket": "ebenoba-gh-7bdfd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:547651986648:android:4430b30bf1da55310e23ad",
+        "android_client_info": {
+          "package_name": "com.ebenoba.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBRsQ1NSmZyOPB2tQPncpMJPaRNQEjcHxc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
