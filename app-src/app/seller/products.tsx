@@ -29,7 +29,7 @@ export default function SellerProducts() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       {loading ? <ListRowSkeleton count={5} /> : (
         <FlatList data={rows} keyExtractor={(p) => p.id} contentContainerStyle={{ ...column, padding: 12, paddingBottom: 90 }}
-          ListEmptyComponent={<Empty icon="cube-outline" title="Your shelf is empty" text="Tap “Add product” to list your first item and start selling." />}
+          ListEmptyComponent={<Empty icon="cube-outline" title="Your shelf is empty" text="Tap “Smart Add” and photograph a product. We draft the listing for you." />}
           renderItem={({ item: p }) => {
             const media = [...(p.product_media ?? [])].sort((a: any, b: any) => Number(b.is_primary) - Number(a.is_primary) || a.position - b.position)[0];
             const stock = (p.product_variants ?? []).filter((v: any) => v.is_active).reduce((n: number, v: any) => n + v.stock_qty, 0);
@@ -53,7 +53,10 @@ export default function SellerProducts() {
               </Pressable>);
           }} />)}
       <View style={{ position: 'absolute', left: 12, right: 12, bottom: 16 }}>
-        <Button title="Add product" onPress={() => router.push('/seller/product')} />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Button title="✨ Smart Add" onPress={() => router.push('/seller/smart-add')} style={{ flex: 1 }} />
+          <Button title="Add by hand" variant="soft" onPress={() => router.push('/seller/product')} style={{ flex: 1 }} />
+        </View>
       </View>
     </View>
   );

@@ -66,9 +66,10 @@ export default function MyShop() {
           <Pressable onPress={() => router.push('/seller/profile')} style={{ padding: 8 }}><Ionicons name="create-outline" size={22} color="#fff" /></Pressable>
         </View>
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
-          <Button title="Add product" onPress={() => router.push('/seller/product')} style={{ flex: 1, paddingVertical: 11 }} />
+          <Button title="✨ Smart Add" onPress={() => router.push('/seller/smart-add')} style={{ flex: 1, paddingVertical: 11 }} />
           <Button title="My products" variant="soft" onPress={() => router.push('/seller/products')} style={{ flex: 1, paddingVertical: 11 }} />
         </View>
+        <Pressable onPress={() => router.push('/seller/product')} style={{ alignSelf: 'center', marginTop: 12 }}><Text style={{ color: '#fff', fontWeight: '600', textDecorationLine: 'underline' }}>or add a product by hand</Text></Pressable>
       </LinearGradient>
 
       {/* Needs your attention */}

@@ -382,3 +382,98 @@ describe('status emails (update 6)', () => {
   });
 });
 
+describe('smart-add (update 8)', () => {
+  const cats = [{ id: 'c-kitchen', name: 'Kitchen', parent_id: null }, { id: 'c-blender', name: 'Blenders', parent_id: 'c-kitchen' }];
+  const brands = [{ id: 'b-nasco', name: 'Nasco' }];
+  const good = { title: 'Nasco 1.5L Blender 600W', brand_name: 'nasco', description: 'A 1.5 litre blender with a 600 W motor.', category_id: 'c-blender',
+    specs: [{ name: 'Capacity', value: '1.5 L' }, { name: 'capacity', value: 'dup' }, { name: 'Power', value: 600 }], variants: ['Black', 'Black', 'White'],
+    weight_kg: 2.4, weight_evidence: 'Gross weight 2.4kg', photo_problems: ['Back of box missing'], confidence: 'high' };
+
+  test('sanitize keeps what is real and marks the rest missing', async () => {
+    const { sanitize } = await import('../_shared/smartadd.ts');
+    const l = sanitize(good, cats, brands);
+    expect(l.title).toBe('Nasco 1.5L Blender 600W'); expect(l.brand_id).toBe('b-nasco');
+    expect(l.specs).toEqual([{ name: 'Capacity', value: '1.5 L' }, { name: 'Power', value: '600' }]);   // duplicate dropped, number turned to text
+    expect(l.variants).toEqual(['Black', 'White']); expect(l.weight_kg).toBe(2.4); expect(l.missing).toEqual([]);
+  });
+  test('a category that is not in our list, or a weight with no printed proof, is never trusted', async () => {
+    const { sanitize } = await import('../_shared/smartadd.ts');
+    const l = sanitize({ ...good, category_id: 'made-up-id', weight_evidence: null, brand_name: 'Unknown Co' }, cats, brands);
+    expect(l.category_id).toBeNull(); expect(l.weight_kg).toBeNull(); expect(l.brand_id).toBeNull();
+    expect(l.missing).toEqual(['category', 'weight']);
+  });
+  test('absurd or hostile output is cut down to size', async () => {
+    const { sanitize, extractJson } = await import('../_shared/smartadd.ts');
+    const l = sanitize({ title: 'x'.repeat(500) + '\u0007', description: 'a\n\n\n\n\nb', weight_kg: 99999, weight_evidence: 'x', specs: Array.from({ length: 40 }, (_, i) => ({ name: 'n' + i, value: 'v' })) }, cats, brands);
+    expect(l.title!.length).toBeLessThanOrEqual(120); expect(l.description).toBe('a\n\nb'); expect(l.weight_kg).toBeNull(); expect(l.specs.length).toBe(10);
+    expect(sanitize(null, cats, brands).missing.length).toBe(4);
+    expect(extractJson('Here you go:\n```json\n{"title":"A"}\n```')).toEqual({ title: 'A' }); expect(extractJson('no json')).toBeNull();
+  });
+  test('only this shop\'s own pictures are accepted', async () => {
+    const { allowedUrl } = await import('../_shared/smartadd.ts');
+    const ok = 'http://x/storage/v1/object/public/product-media/shop1/p/1.jpg';
+    expect(allowedUrl(ok, 'http://x', 'shop1')).toBe(true);
+    expect(allowedUrl(ok, 'http://x', 'shop2')).toBe(false);
+    expect(allowedUrl('https://evil.com/a.jpg', 'http://x', 'shop1')).toBe(false);
+    expect(allowedUrl('http://x/storage/v1/object/public/product-media/shop1/../shop2/a.jpg', 'http://x', 'shop1')).toBe(false);
+  });
+
+  const goodUrls = ['http://x/storage/v1/object/public/product-media/shop1/a/1.jpg', 'http://x/storage/v1/object/public/product-media/shop1/a/2.jpg'];
+  const setup = () => {
+    state.results['shops:select'] = { data: { id: 'shop1', status: 'active' }, error: null };
+    state.rpc['smart_add_counts'] = { data: { month: 3, day: 1 }, error: null };
+    state.results['platform_settings:select'] = { data: [{ key: 'smart_add_monthly_free', value: 20 }, { key: 'smart_add_daily_cap', value: 30 }], error: null };
+    state.results['categories:select'] = { data: cats, error: null };
+    state.results['brands:select'] = { data: brands, error: null };
+    env.ANTHROPIC_API_KEY = 'sk-ant-test'; state.user = { id: 'u1', email: 'ama@x.com' };
+  };
+  const call = async (images: any, authed = true) => {
+    const h = await load('../smart-add/index.ts');
+    return h(new Request('http://x/smart-add', { method: 'POST', headers: authed ? { Authorization: 'Bearer t' } : {}, body: JSON.stringify({ images }) }));
+  };
+  const insertedStatus = () => state.calls.filter((c: any) => c.table === 'smart_add_usage' && c.op === 'insert').map((c: any) => c.args[0].status);
+
+  test('happy path: sends the pictures to Claude Haiku and returns a clean draft', async () => {
+    setup();
+    state.fetchMap['api.anthropic.com'] = { status: 200, body: { content: [{ type: 'text', text: JSON.stringify(good) }], usage: { input_tokens: 6000, output_tokens: 400 } } };
+    const r = await call(goodUrls); const j: any = await r.json();
+    expect(r.status).toBe(200); expect(j.listing.title).toContain('Nasco'); expect(j.used).toBe(4); expect(j.limit).toBe(20);
+    const f = state.fetches.find((x: any) => x.url.includes('anthropic')); expect(f.body.model).toBe('claude-haiku-5-5');
+    expect(f.init.headers['x-api-key']).toBe('sk-ant-test');
+    expect(f.body.messages[0].content.filter((b: any) => b.type === 'image').length).toBe(2);
+    expect(insertedStatus()).toEqual(['ok']);
+  });
+  test('the model can be switched with one secret', async () => {
+    setup(); env.SMART_ADD_MODEL = 'claude-sonnet-5-5';
+    state.fetchMap['api.anthropic.com'] = { status: 200, body: { content: [{ type: 'text', text: JSON.stringify(good) }], usage: {} } };
+    await call(goodUrls); delete env.SMART_ADD_MODEL;
+    expect(state.fetches.find((x: any) => x.url.includes('anthropic')).body.model).toBe('claude-sonnet-5-5');
+  });
+  test('the official store is never limited', async () => {
+    setup(); state.results['shops:select'] = { data: { id: 'shop1', status: 'active', is_official: true }, error: null };
+    state.rpc['smart_add_counts'] = { data: { month: 500, day: 500 }, error: null };
+    state.fetchMap['api.anthropic.com'] = { status: 200, body: { content: [{ type: 'text', text: JSON.stringify(good) }], usage: {} } };
+    const r = await call(goodUrls); const j: any = await r.json();
+    expect(r.status).toBe(200); expect(j.limit).toBeNull();
+  });
+  test('guards: signed out, not a shop, bad pictures, used up, daily cap, not configured', async () => {
+    setup(); state.user = null; expect((await call(goodUrls, false)).status).toBe(401);
+    setup(); state.results['shops:select'] = { data: null, error: null }; expect((await call(goodUrls)).status).toBe(403);
+    setup(); expect((await call(['https://evil.com/a.jpg'])).status).toBe(400); expect((await call([])).status).toBe(400);
+    expect((await call(Array(6).fill(goodUrls[0]))).status).toBe(400);
+    setup(); state.rpc['smart_add_counts'] = { data: { month: 20, day: 2 }, error: null };
+    let r = await call(goodUrls); expect(r.status).toBe(429); expect((await r.json() as any).code).toBe('limit_reached');
+    setup(); state.rpc['smart_add_counts'] = { data: { month: 2, day: 30 }, error: null };
+    r = await call(goodUrls); expect((await r.json() as any).code).toBe('daily_cap');
+    setup(); delete env.ANTHROPIC_API_KEY; r = await call(goodUrls); expect(r.status).toBe(503);
+    expect(state.fetches.filter((x: any) => x.url.includes('anthropic')).length).toBe(0);   // none of the above ever cost money
+  });
+  test('AI failure and unreadable pictures are not charged to the seller', async () => {
+    setup(); state.fetchMap['api.anthropic.com'] = { status: 529, body: { error: { type: 'overloaded_error' } } };
+    let r = await call(goodUrls); expect(r.status).toBe(502); expect(insertedStatus()).toEqual(['failed']);
+    reset(); setup(); state.fetchMap['api.anthropic.com'] = { status: 200, body: { content: [{ type: 'text', text: '{"title":null,"description":null,"category_id":null,"specs":[],"photo_problems":["just a wall"]}' }], usage: {} } };
+    r = await call(goodUrls); const j: any = await r.json(); expect(r.status).toBe(422); expect(j.code).toBe('unrecognised'); expect(insertedStatus()).toEqual(['empty']);
+  });
+});
+
+

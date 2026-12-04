@@ -134,3 +134,12 @@ Crimson = brand, buttons, sale. Navy = structure and "we're preparing it". Teal 
 | Server: atomic order creation, Paystack webhook, SMS/email/push on status change, capped promo pushes | Automatic Paystack split payouts and refunds (currently recorded manually by admin) |
 
 **Not yet verified by me:** a real `npm install` / `expo start` / `next build` (my workspace could not reach the npm registry), the Edge Functions on a live Deno runtime, and Brevo SMS delivery to Ghana. Run the app and one test order on your machine before showing the client.
+
+## Update 8: Smart Add
+Seller photographs a product (up to 5 pictures); Claude drafts title, description, category, specs and weight (only if printed). The seller fills price/stock and ticks "I have checked every detail". Publish stays greyed out until everything required is filled.
+1. Run `supabase/migrations/013_smart_add.sql` in the Supabase SQL editor.
+2. `supabase secrets set ANTHROPIC_API_KEY=sk-ant-...` (optional `SMART_ADD_MODEL=claude-sonnet-5-5`; default is `claude-haiku-5-5`).
+3. `supabase functions deploy smart-add` (keep JWT verification ON).
+4. Copy the app files, then `bash sync-app.sh`, then rebuild/reload the app.
+5. Admin dashboard → Settings: `smart_add_monthly_free` (per shop) and `smart_add_daily_cap`.
+6. Official store: run `014_official_store.sql` (marks ebenoba.official@gmail.com's shop official: no Smart Add limits, 0% commission).

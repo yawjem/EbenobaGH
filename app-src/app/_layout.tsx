@@ -59,6 +59,7 @@ export default function RootLayout() {
           <Stack.Screen name="seller/profile" options={{ title: 'Business profile' }} />
           <Stack.Screen name="seller/products" options={{ title: 'My products' }} />
           <Stack.Screen name="seller/product" options={{ title: 'Product' }} />
+          <Stack.Screen name="seller/smart-add" options={{ title: 'Smart Add' }} />
           <Stack.Screen name="seller/orders" options={{ title: 'Shop orders' }} />
         </Stack>
 
