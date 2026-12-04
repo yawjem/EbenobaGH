@@ -10,19 +10,16 @@ import { colors, radius } from '../../src/lib/theme';
 import { Button } from '../../src/components/ui';
 import { column } from '../../src/lib/responsive';
 
-const NETWORKS = ['MTN', 'Telecel', 'AT'];
 
 export default function ShopProfile() {
   const { shop, loading, reload } = useMyShop();
   const [f, setF] = useState<any>(null);
-  const [pay, setPay] = useState({ momo_network: 'MTN', momo_number: '', bank_name: '', bank_account_number: '' });
   const [busy, setBusy] = useState(false);
   const [logoBusy, setLogoBusy] = useState(false);
 
   useEffect(() => {
     if (!shop || f) return;
     setF({ name: shop.name ?? '', description: shop.description ?? '', phone: shop.phone ?? '', address_text: shop.address_text ?? '', region: shop.region ?? 'Greater Accra', city: shop.city ?? '', monthly_goal: shop.monthly_goal ? String(shop.monthly_goal) : '', logo_url: shop.logo_url });
-    supabase.from('shop_payout_details').select('*').eq('shop_id', shop.id).maybeSingle().then(({ data }) => { if (data) setPay((p) => ({ ...p, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v != null)) })); });
   }, [shop?.id]);
 
   if (loading || !f) return <ActivityIndicator style={{ marginTop: 40 }} color={colors.primary} />;
@@ -43,12 +40,10 @@ export default function ShopProfile() {
     if (f.name.trim().length < 2) return Alert.alert('Shop name is required');
     const goal = f.monthly_goal.trim() === '' ? null : Number(f.monthly_goal);
     if (goal !== null && (Number.isNaN(goal) || goal < 0)) return Alert.alert('Monthly goal must be a number');
-    if (pay.momo_number && !/^0\d{9}$/.test(pay.momo_number.replace(/\s/g, ''))) return Alert.alert('Check the MoMo number', 'Use the 10-digit number, e.g. 0241234567.');
     setBusy(true);
     const a = await supabase.from('shops').update({ name: f.name.trim(), description: f.description.trim() || null, phone: f.phone.trim() || null, address_text: f.address_text.trim() || null, region: f.region, city: f.city.trim() || null, monthly_goal: goal }).eq('id', shop.id);
-    const b = await supabase.from('shop_payout_details').upsert({ shop_id: shop.id, momo_network: pay.momo_number ? pay.momo_network : null, momo_number: pay.momo_number.replace(/\s/g, '') || null, bank_name: pay.bank_name || null, bank_account_number: pay.bank_account_number || null, updated_at: new Date().toISOString() });
     setBusy(false);
-    if (a.error || b.error) return Alert.alert('Could not save', (a.error ?? b.error)!.message);
+    if (a.error) return Alert.alert('Could not save', a.error.message);
     reload(); Alert.alert('Saved', 'Your business profile is updated.', [{ text: 'Great', onPress: () => router.back() }], 'success');
   };
 
@@ -87,17 +82,11 @@ export default function ShopProfile() {
       <TextInput style={inp} keyboardType="decimal-pad" value={f.monthly_goal} onChangeText={(v) => setF({ ...f, monthly_goal: v })} placeholder="e.g. 5000" />
 
       {head('Where we pay you', colors.tealText)}
-      <Text style={{ color: colors.muted, marginTop: 4 }}>Only you and Ebenoba GH can see this.</Text>
-      <Text style={lab}>Mobile money network</Text>
-      <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-        {NETWORKS.map((n) => (
-          <Pressable key={n} onPress={() => setPay({ ...pay, momo_network: n })} style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: radius.pill, backgroundColor: pay.momo_network === n ? colors.teal : colors.tealSoft }}>
-            <Text style={{ color: pay.momo_network === n ? '#fff' : colors.tealText, fontWeight: '700' }}>{n}</Text></Pressable>))}
-      </View>
-      <TextInput style={inp} keyboardType="phone-pad" placeholder="MoMo number" value={pay.momo_number} onChangeText={(v) => setPay({ ...pay, momo_number: v })} />
-      <Text style={lab}>Or bank account (optional)</Text>
-      <TextInput style={inp} placeholder="Bank name" value={pay.bank_name} onChangeText={(v) => setPay({ ...pay, bank_name: v })} />
-      <TextInput style={inp} keyboardType="number-pad" placeholder="Account number" value={pay.bank_account_number} onChangeText={(v) => setPay({ ...pay, bank_account_number: v })} />
+      <Pressable onPress={() => router.push('/seller/payments')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, padding: 14, borderRadius: radius.md, backgroundColor: colors.tealSoft }}>
+        <Ionicons name="wallet-outline" size={22} color={colors.tealText} />
+        <Text style={{ flex: 1, color: colors.tealText, fontWeight: '700' }}>Mobile money or bank account for payouts</Text>
+        <Ionicons name="chevron-forward" size={18} color={colors.tealText} />
+      </Pressable>
 
       <Button title="Save profile" loading={busy} onPress={save} style={{ marginTop: 24 }} />
     </ScrollView>

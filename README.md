@@ -143,3 +143,14 @@ Seller photographs a product (up to 5 pictures); Claude drafts title, descriptio
 4. Copy the app files, then `bash sync-app.sh`, then rebuild/reload the app.
 5. Admin dashboard → Settings: `smart_add_monthly_free` (per shop) and `smart_add_daily_cap`.
 6. Official store: run `014_official_store.sql` (marks ebenoba.official@gmail.com's shop official: no Smart Add limits, 0% commission).
+
+## Update 9: seller payouts
+Flow: sales are held for the return window (default 7 days) -> every **payout day** (default Wednesday) a batch prepares one payout per shop that is owed at least the **minimum** (default GH₵20) and has complete payout details that were not changed in the last 48 hours -> you open **Admin → Earnings & payouts** and click **Approve & send** (Paystack Transfer), or pay by hand and click **Paid by hand**.
+1. Run `supabase/migrations/015_seller_payouts.sql`.
+2. `supabase functions deploy payouts` (WITH JWT verification) and `supabase functions deploy paystack-webhook --no-verify-jwt`.
+3. In the Paystack dashboard: Settings → Webhooks already points at paystack-webhook; transfer events (transfer.success / failed / reversed) arrive on the same URL. Settings → Preferences: switch OFF "Confirm transfers before sending" (otherwise every transfer waits for an OTP).
+4. Schedule the weekly batch once, in the SQL editor: `select cron.schedule('weekly-payout-batch', '0 7 * * *', 'select public.create_payout_batch()');` (it runs daily but only acts on the payout weekday). Check `release-earnings` is scheduled too.
+5. Settings in admin Settings: `payout_weekday` (1 Mon … 7 Sun), `payout_min`, `payout_hold_days`, `payout_details_hold_hours`.
+6. `bash sync-app.sh`, rebuild/reload the app. Sellers: Shop tab → Money → "How we pay you" and "Earnings and payouts" (with Export).
+Transfers need a funded Paystack balance and, for live mode, Transfers enabled on the account.
+Update 9b: run `supabase/migrations/016_payout_notices.sql` too. Sellers now get a push + email (and SMS once live) when a payout is sent, and when a payout is reversed by Paystack the payout goes back to "Failed" on the admin page, the seller is told to check their details, and their money is theirs again.

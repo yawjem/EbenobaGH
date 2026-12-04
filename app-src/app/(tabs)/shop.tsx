@@ -94,6 +94,22 @@ export default function MyShop() {
         </View>
       </Section>
 
+      <Section title="Money">
+        <View style={{ marginHorizontal: 12, gap: 10 }}>
+          <Pressable onPress={() => router.push('/seller/statement')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.lg, backgroundColor: colors.blush }}>
+            <Ionicons name="cash-outline" size={24} color={colors.primary} />
+            <View style={{ flex: 1 }}><Text style={{ fontWeight: '700', color: colors.deep }}>Earnings and payouts</Text><Text style={{ color: colors.muted, fontSize: 12, marginTop: 1 }}>What you are owed, what we have paid, and a statement to export</Text></View>
+            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+          </Pressable>
+          <Pressable onPress={() => router.push('/seller/payments')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.lg, backgroundColor: colors.tealSoft }}>
+            <Ionicons name="wallet-outline" size={24} color={colors.tealText} />
+            <View style={{ flex: 1 }}><Text style={{ fontWeight: '700', color: colors.tealText }}>How we pay you</Text><Text style={{ color: colors.muted, fontSize: 12, marginTop: 1 }}>Mobile money or bank account</Text></View>
+            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+          </Pressable>
+        </View>
+      </Section>
+
+
       {/* Sales graph */}
       <Section title="Sales">
         <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, marginBottom: 10 }}>

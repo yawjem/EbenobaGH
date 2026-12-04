@@ -4,7 +4,7 @@
 export type Channel = 'push' | 'sms' | 'email';
 export type Message = { title: string; body: string; channels: Channel[] };
 
-type P = { order_number?: string; shop_name?: string; reason?: string | null; pin?: string | null; courier_name?: string | null; tracking_number?: string | null; rider_name?: string | null; delivery_method?: string | null };
+type P = { amount_text?: string; where_text?: string; order_number?: string; shop_name?: string; reason?: string | null; pin?: string | null; courier_name?: string | null; tracking_number?: string | null; rider_name?: string | null; delivery_method?: string | null };
 
 const courier = (p: P) =>
   p.courier_name ? ` Courier: ${p.courier_name}${p.tracking_number ? `, tracking no. ${p.tracking_number}` : ''}.` : '';
@@ -40,6 +40,11 @@ export function messageFor(kind: string, p: P): Message | null {
       return { title: 'Your shop is approved', body: `${p.shop_name ?? 'Your shop'} is live on Ebenoba GH. Open the My Shop tab to add your products.`, channels: ['push', 'email'] };
     case 'seller_rejected':
       return { title: 'Shop application update', body: `We could not approve ${p.shop_name ?? 'your shop'} yet.${p.reason ? ` Reason: ${p.reason}.` : ''} You can update your details and apply again.`, channels: ['push', 'email'] };
+    // Payouts to shops. SMS is included: it only goes out once SMS is live and the owner has a phone number.
+    case 'payout_sent':
+      return { title: 'Your payout has been sent', body: `We sent ${p.amount_text ?? 'your payout'} to your ${p.where_text ?? 'payout account'}. It should reach you shortly.`, channels: ['push', 'email', 'sms'] };
+    case 'payout_reversed':
+      return { title: 'Your payout did not arrive', body: `The ${p.amount_text ?? ''} we sent to your ${p.where_text ?? 'payout account'} came back. Open My Shop > How we pay you and check the number and the account name. We will send it again.`.replace('  ', ' '), channels: ['push', 'email', 'sms'] };
     default:
       return null;
   }

@@ -477,3 +477,128 @@ describe('smart-add (update 8)', () => {
 });
 
 
+
+describe('seller payouts (update 9)', () => {
+  const momo = { method: 'momo', network: 'Telecel', number: '024 412 3456', name: 'Ama Mensah' };
+  const payout = { id: 'p1', shop_id: 'shop1', amount: 1234.5, destination: { ...momo, number: '0244123456' }, transfer_ref: 'eb-po-p1-1' };
+  const send = (h: any, body: any = { action: 'send', payout_id: 'p1' }, auth = 'Bearer jwt') =>
+    h(new Request('http://x', { method: 'POST', body: JSON.stringify(body), headers: { Authorization: auth } }));
+  const asAdmin = () => { state.results['profiles:select'] = { data: { role: 'admin' }, error: null }; state.rpc['claim_payout'] = { data: payout, error: null }; };
+  const ps = () => state.fetches.filter((x: any) => x.url.includes('api.paystack.co'));
+  const finished = () => state.calls.filter((c: any) => c.rpc === '_finish_payout').map((c: any) => c.args);
+
+  test('helpers: recipients, keys, wording, csv', async () => {
+    const { recipientBody, recipientKey, friendlyFailure, toCsv } = await import('../_shared/payouts.ts');
+    expect(recipientBody(momo as any)).toEqual({ type: 'mobile_money', name: 'Ama Mensah', account_number: '0244123456', bank_code: 'VOD', currency: 'GHS' });
+    expect(recipientBody({ ...momo, network: 'AT' } as any)!.bank_code).toBe('ATL');
+    expect(recipientBody({ ...momo, number: '12345' } as any)).toBeNull();
+    expect(recipientBody({ ...momo, network: 'Nobody' } as any)).toBeNull();
+    expect(recipientBody({ method: 'bank', number: '1234567890', name: 'Ama', bank_code: '030' } as any)).toEqual({ type: 'ghipss', name: 'Ama', account_number: '1234567890', bank_code: '030', currency: 'GHS' });
+    expect(recipientBody({ method: 'bank', number: '1234567890', name: 'Ama' } as any)).toBeNull();
+    expect(recipientBody(null)).toBeNull();
+    expect(recipientKey(recipientBody(momo as any) as any)).toBe('mobile_money|VOD|0244123456|ama mensah');
+    expect(friendlyFailure('Your balance is not enough')).toContain('balance is too low');
+    expect(friendlyFailure('Invalid account number')).toContain('check "How we pay you"'.replace('check', 'check'));
+    expect(toCsv([['a', 'b,c', 'say "hi"']])).toBe('a,"b,c","say ""hi"""');
+  });
+
+  test('send: signed out, not an admin, or a bad request never reach Paystack or the claim', async () => {
+    const h = await load('../payouts/index.ts');
+    state.user = null; expect((await send(h)).status).toBe(401); state.user = { id: 'u1' };
+    state.results['profiles:select'] = { data: { role: 'buyer' }, error: null };
+    expect((await send(h)).status).toBe(403);
+    expect((await send(h, { action: 'nope' })).status).toBe(400);
+    expect(state.calls.some((c: any) => c.rpc === 'claim_payout')).toBe(false); expect(ps().length).toBe(0);
+  });
+
+  test('send: a payout that is already being sent is refused (no double pay)', async () => {
+    const h = await load('../payouts/index.ts'); asAdmin(); state.rpc['claim_payout'] = { data: null, error: null };
+    const r = await send(h); expect(r.status).toBe(409); expect(ps().length).toBe(0);
+  });
+
+  test('send: happy path creates the recipient once, sends the exact amount in pesewas with our reference', async () => {
+    const h = await load('../payouts/index.ts'); asAdmin();
+    state.fetchMap['/transferrecipient'] = { status: 200, body: { status: true, data: { recipient_code: 'RCP_1' } } };
+    state.fetchMap['/transfer'] = { status: 200, body: { status: true, data: { status: 'pending', transfer_code: 'TRF_1' } } };
+    // NB: '/transferrecipient' also contains '/transfer', so order matters in the fake; check both calls below.
+    const r = await send(h); const j: any = await r.json();
+    expect(r.status).toBe(200); expect(j.ok).toBe(true); expect(j.status).toBe('processing');
+    const t = ps().find((x: any) => x.url.endsWith('/transfer'));
+    expect(t.body).toMatchObject({ source: 'balance', amount: 123450, currency: 'GHS', reference: 'eb-po-p1-1' });
+    expect(t.init.headers.Authorization).toBe('Bearer sk_test_secret');
+    expect(finished().length).toBe(0);   // webhook finishes it
+  });
+
+  test('send: Paystack says success straight away -> marked paid', async () => {
+    const h = await load('../payouts/index.ts'); asAdmin();
+    state.fetchMap['/transferrecipient'] = { status: 200, body: { status: true, data: { recipient_code: 'RCP_1' } } };
+    state.fetchMap['/transfer'] = { status: 200, body: { status: true, data: { status: 'success' } } };
+    const r = await send(h); expect((await r.json() as any).status).toBe('paid');
+    expect(finished()).toEqual([{ p_id: 'p1', p_ok: true, p_reason: null, p_reference: 'eb-po-p1-1' }]);
+  });
+
+  test('send: a Paystack refusal marks the payout failed with a plain reason, and it can be retried', async () => {
+    const h = await load('../payouts/index.ts'); asAdmin();
+    state.fetchMap['/transferrecipient'] = { status: 200, body: { status: true, data: { recipient_code: 'RCP_1' } } };
+    state.fetchMap['/transfer'] = { status: 400, body: { status: false, message: 'Insufficient balance' } };
+    const r = await send(h); const j: any = await r.json();
+    expect(j.ok).toBe(false); expect(j.error).toContain('balance is too low');
+    expect(finished()[0]).toMatchObject({ p_id: 'p1', p_ok: false });
+  });
+
+  test('send: a Paystack outage (5xx) is NOT marked failed, so nobody sends it twice by accident', async () => {
+    const h = await load('../payouts/index.ts'); asAdmin();
+    state.fetchMap['/transferrecipient'] = { status: 200, body: { status: true, data: { recipient_code: 'RCP_1' } } };
+    state.fetchMap['/transfer'] = { status: 503, body: { status: false, message: 'down' } };
+    const r = await send(h); expect(r.status).toBe(202); expect((await r.json() as any).unknown).toBe(true);
+    expect(finished().length).toBe(0);
+  });
+
+  test('send: unusable payout details fail before any money call', async () => {
+    const h = await load('../payouts/index.ts'); asAdmin();
+    state.rpc['claim_payout'] = { data: { ...payout, destination: { ...momo, number: '123' } }, error: null };
+    const r = await send(h); expect((await r.json() as any).ok).toBe(false);
+    expect(ps().length).toBe(0); expect(finished()[0].p_ok).toBe(false);
+  });
+
+  test('banks: any signed-in user gets a sorted list', async () => {
+    const h = await load('../payouts/index.ts');
+    state.fetchMap['/bank'] = { status: 200, body: { status: true, data: [{ name: 'Zenith', code: '057' }, { name: 'Access', code: '044' }, { name: 'Gone', code: '1', is_deleted: true }] } };
+    const j: any = await (await send(h, { action: 'banks' })).json();
+    expect(j.banks).toEqual([{ name: 'Access', code: '044' }, { name: 'Zenith', code: '057' }]);
+  });
+
+  test('webhook: transfer.success finishes our payout using the VERIFIED status; foreign transfers are ignored', async () => {
+    const h = await load('../paystack-webhook/index.ts');
+    const post = (b: string) => h(new Request('http://x', { method: 'POST', body: b, headers: { 'x-paystack-signature': sign(b) } }));
+    const body = JSON.stringify({ event: 'transfer.success', data: { reference: 'eb-po-p1-1' } });
+    state.results['payouts:select'] = { data: { id: 'p1', status: 'processing' }, error: null };
+    state.fetchMap['/transfer/verify/'] = { status: 200, body: { data: { status: 'success' } } };
+    expect((await post(body)).status).toBe(200);
+    expect(finished()).toEqual([{ p_id: 'p1', p_ok: true, p_reason: null, p_reference: 'eb-po-p1-1' }]);
+
+    reset(); state.results['payouts:select'] = { data: null, error: null };
+    expect(await (await post(body)).text()).toBe('not ours'); expect(finished().length).toBe(0);
+
+    reset(); state.results['payouts:select'] = { data: { id: 'p1', status: 'processing' }, error: null };
+    state.fetchMap['/transfer/verify/'] = { status: 200, body: { data: { status: 'reversed' } } };
+    await post(body); expect(finished()[0]).toMatchObject({ p_ok: false });
+  });
+
+  test('payout notices reach the owner by push, email and (when live) SMS, in plain words', async () => {
+    const { messageFor } = await import('../_shared/templates.ts');
+    const a = messageFor('payout_sent', { amount_text: 'GH₵1,234.50', where_text: 'MTN mobile money ending 3456' })!;
+    expect(a.channels).toEqual(['push', 'email', 'sms']); expect(a.body).toContain('GH₵1,234.50'); expect(a.body).toContain('ending 3456');
+    const b = messageFor('payout_reversed', { amount_text: 'GH₵10.00', where_text: 'a bank' })!;
+    expect(b.body).toContain('How we pay you'); expect(b.body).not.toContain('undefined');
+  });
+  test('webhook: a reversed transfer gives the admin a clear reason', async () => {
+    const h = await load('../paystack-webhook/index.ts');
+    const body = JSON.stringify({ event: 'transfer.reversed', data: { reference: 'eb-po-p1-1' } });
+    state.results['payouts:select'] = { data: { id: 'p1', status: 'paid' }, error: null };
+    state.fetchMap['/transfer/verify/'] = { status: 200, body: { data: { status: 'reversed' } } };
+    await h(new Request('http://x', { method: 'POST', body, headers: { 'x-paystack-signature': sign(body) } }));
+    const f = state.calls.find((c: any) => c.rpc === '_finish_payout').args;
+    expect(f.p_ok).toBe(false); expect(f.p_reason).toContain('came back');
+  });
+});
