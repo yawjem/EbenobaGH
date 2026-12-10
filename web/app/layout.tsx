@@ -1,7 +1,7 @@
 import './globals.css';
 import type { ReactNode } from 'react';
 
-export const metadata = { title: 'Ebenoba GH Admin', description: 'Ebenoba GH marketplace management' };
+export const metadata = { title: 'Ebenoba GH', description: 'Ebenoba GH marketplace' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

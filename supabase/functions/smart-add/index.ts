@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
   const listing = sanitize(raw, cats ?? [], brands ?? []);
   if (isEmpty(listing)) {
     await record('empty', usage);
-    return json({ error: 'We could not recognise a product in these pictures. Try clearer photos of the product and the writing on its box. This did not use up one of your free Smart Adds.', code: 'unrecognised', photo_problems: listing.photo_problems, used, limit }, 422);
+    return json({ error: 'No product could be recognised in these pictures. Try clearer photos of the product and the writing on its box. This did not use up one of your free Smart Adds.', code: 'unrecognised', photo_problems: listing.photo_problems, used, limit }, 422);
   }
   await record('ok', usage);
   return json({ listing, used: official ? 0 : used + 1, limit: official ? null : limit });

@@ -18,7 +18,7 @@ import { Skeleton } from '../src/components/Skeleton';
 
 type Opt = { method: string; method_label: string; kind: string; speed: string; speed_label: string; fee: number; min_days: number; max_days: number };
 const METHOD_HINT: Record<string, string> = {
-  ebenoba_rider: 'Our own riders. You get a delivery code to confirm hand-over.',
+  ebenoba_rider: 'Ebenoba riders. A delivery code confirms the hand-over.',
   shaq_express: 'Fast courier service within Ghana.',
   seamless: 'Courier service within Ghana.',
   fedex: 'International courier with tracking.',
@@ -74,7 +74,7 @@ export default function Checkout() {
   useEffect(() => { if (session) load(); }, [session?.user.id]);
 
   const saveAddress = async () => {
-    if (!f.recipient_name || !f.phone || !f.city) return Alert.alert('Almost there', 'Please add your name, phone number and city so we know where to deliver.');
+    if (!f.recipient_name || !f.phone || !f.city) return Alert.alert('Almost there', 'Please add your name, phone number and city so the order can be delivered.');
     let phone = f.phone.trim();
     if (!intl) {
       if (!toE164Gh(f.phone)) return Alert.alert('Check the phone number', 'Use a Ghana mobile number, e.g. 024 412 3456. The rider will call it.');
@@ -92,7 +92,7 @@ export default function Checkout() {
   };
 
   const pay = async () => {
-    if (!addrId) return Alert.alert('Where should we deliver?', 'Choose or add a delivery address first.');
+    if (!addrId) return Alert.alert('Delivery address needed', 'Choose or add a delivery address first.');
     if (!chosen) return Alert.alert('How would you like it delivered?', 'Pick a delivery method and a delivery time.');
     setBusy(true);
     // The server re-prices the cart, calculates delivery per package, creates the order
@@ -102,7 +102,7 @@ export default function Checkout() {
     });
     setBusy(false);
     if (error || !data?.authorization_url) {
-      return Alert.alert('We could not start your payment', error?.message ?? 'The payment service has not been connected.');
+      return Alert.alert('Payment could not be started', error?.message ?? 'The payment service has not been connected.');
     }
     // The cart is only emptied once payment is confirmed (see the order screen), so a cancelled payment loses nothing.
     await WebBrowser.openBrowserAsync(data.authorization_url);
@@ -148,7 +148,7 @@ export default function Checkout() {
       <Text style={{ fontSize: 17, fontWeight: '800', color: colors.deep, marginTop: 24 }}>Delivery method</Text>
       {opts === null && [0, 1, 2].map((i) => <Skeleton key={i} h={58} r={radius.md} style={{ marginTop: 8 }} />)}
       {opts !== null && !methods.length && (
-        <Text style={{ color: colors.muted, marginTop: 8 }}>{addrId ? 'We cannot deliver this order to that address yet. Try another address or country.' : 'Choose an address to see delivery options.'}</Text>)}
+        <Text style={{ color: colors.muted, marginTop: 8 }}>{addrId ? 'This order cannot be delivered to that address yet. Try another address or country.' : 'Choose an address to see delivery options.'}</Text>)}
       {methods.map((m) => {
         const on = method === m.method; const cheapest = Math.min(...(opts ?? []).filter((o) => o.method === m.method).map((o) => o.fee));
         return (

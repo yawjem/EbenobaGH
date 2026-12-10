@@ -94,7 +94,7 @@ function PhoneLogin({ inp, onDone }: { inp: any; onDone: () => void }) {
   };
 
   const verify = async () => {
-    if (!/^\d{6}$/.test(code)) return Alert.alert('Enter your code', 'Type the 6 digits we sent by SMS.');
+    if (!/^\d{6}$/.test(code)) return Alert.alert('Enter your code', 'Type the 6-digit code sent by SMS.');
     setBusy(true);
     const { error } = await supabase.auth.verifyOtp({ phone: e164!, token: code, type: 'sms' });
     setBusy(false);
@@ -109,7 +109,7 @@ function PhoneLogin({ inp, onDone }: { inp: any; onDone: () => void }) {
         <View style={{ ...inp, paddingVertical: 14, paddingHorizontal: 12 }}><Text style={{ fontSize: 16 }}>🇬🇭 +233</Text></View>
         <TextInput placeholder="024 412 3456" keyboardType="phone-pad" value={phone} onChangeText={setPhone} style={{ ...inp, flex: 1 }} autoComplete="tel" />
       </View>
-      <Text style={{ color: colors.muted, fontSize: 12, marginTop: 8 }}>We will text you a 6-digit code. New here? Your account is created automatically.</Text>
+      <Text style={{ color: colors.muted, fontSize: 12, marginTop: 8 }}>A 6-digit code will be sent by SMS. New here? Your account is created automatically.</Text>
       <Button title="Send code" loading={busy} onPress={send} style={{ marginTop: 16 }} />
     </View>);
 
@@ -152,7 +152,7 @@ function EmailLogin({ inp, onDone }: { inp: any; onDone: () => void }) {
       // Signed up before but never typed the code: send a fresh one
       if (/not confirmed/i.test(res.error.message)) {
         await supabase.auth.resend({ type: 'signup', email: email.trim() });
-        Alert.alert('Check your inbox', 'We sent a new 6-digit code to your email.', undefined, 'success');
+        Alert.alert('Check your inbox', 'A new 6-digit code was sent to your email.', undefined, 'success');
         return toCodeStep();
       }
       return Alert.alert(mode === 'in' ? 'Could not sign in' : 'Could not sign up', friendly(res.error.message));
@@ -163,7 +163,7 @@ function EmailLogin({ inp, onDone }: { inp: any; onDone: () => void }) {
   };
 
   const verify = async () => {
-    if (!/^\d{6}$/.test(code)) return Alert.alert('Enter your code', 'Type the 6 digits we sent to your email.');
+    if (!/^\d{6}$/.test(code)) return Alert.alert('Enter your code', 'Type the 6-digit code sent to your email.');
     setBusy(true);
     const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code, type: 'signup' });
     setBusy(false);
@@ -181,7 +181,7 @@ function EmailLogin({ inp, onDone }: { inp: any; onDone: () => void }) {
 
   if (step === 'code') return (
     <View>
-      <Text style={{ marginTop: 16, color: colors.text }}>We emailed a 6-digit code to <Text style={{ fontWeight: '800' }}>{email.trim()}</Text>. Enter it to finish creating your account.</Text>
+      <Text style={{ marginTop: 16, color: colors.text }}>A 6-digit code was emailed to <Text style={{ fontWeight: '800' }}>{email.trim()}</Text>. Enter it to finish creating your account.</Text>
       <TextInput placeholder="••••••" keyboardType="number-pad" maxLength={6} value={code} onChangeText={(v) => setCode(v.replace(/\D/g, ''))}
         textContentType="oneTimeCode" style={{ ...inp, fontSize: 26, letterSpacing: 12, textAlign: 'center', fontWeight: '800' }} />
       <Text style={{ color: colors.muted, fontSize: 12, marginTop: 6 }}>Not there? Check your spam folder. The code works for one hour.</Text>

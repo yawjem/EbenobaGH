@@ -1,5 +1,5 @@
 // POST /functions/v1/payouts   (deployed WITH JWT verification)
-//   { action: 'banks' }                      any signed-in seller -> { banks: [{ name, code }] } for the "How we pay you" screen
+//   { action: 'banks' }                      any signed-in seller -> { banks: [{ name, code }] } for the "Payout details" screen
 //   { action: 'send', payout_id }            admin only: approve a payout and send it with Paystack Transfers
 //
 // Safety: only an admin can send; the payout is claimed in one database step so two clicks can never send twice;
@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
   };
 
   const rb = recipientBody(p.destination);
-  if (!rb) return fail('The seller\'s payout details are incomplete or invalid. Ask them to check "How we pay you".');
+  if (!rb) return fail('The seller\'s payout details are incomplete or invalid. Ask them to check "Payout details".');
 
   // recipient: created once per destination, then reused
   const { data: det } = await admin.from('shop_payout_details').select('paystack_recipient_code,recipient_key').eq('shop_id', p.shop_id).maybeSingle();

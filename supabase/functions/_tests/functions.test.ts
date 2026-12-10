@@ -24,7 +24,7 @@ mock.module('npm:@supabase/supabase-js@2', () => ({ createClient: () => fakeClie
 
 const env: Record<string, string> = {
   SUPABASE_URL: 'http://x', SUPABASE_ANON_KEY: 'a', SUPABASE_SERVICE_ROLE_KEY: 's',
-  PAYSTACK_SECRET_KEY: 'sk_test_secret', CRON_SECRET: 'cron-secret-123', BREVO_API_KEY: 'bk', EMAIL_FROM: 'Ebenoba GH <orders@ebenoba.com>',
+  PAYSTACK_SECRET_KEY: 'sk_test_secret', CRON_SECRET: 'cron-secret-123', BREVO_API_KEY: 'bk', MNOTIFY_API_KEY: 'mk', SMS_SENDER_ID: 'EBENOBA', EMAIL_FROM: 'Ebenoba GH <orders@ebenoba.com>',
   SEND_SMS_HOOK_SECRET: 'v1,whsec_' + Buffer.from('hook-secret-bytes-0123456789abcdef').toString('base64'),
 };
 let lastHandler: any;
@@ -223,11 +223,11 @@ describe('send-notifications', () => {
     state.results['notification_outbox:select'] = { data: [job(1, 'package_dispatched', { courier_name: 'Shaq Express', tracking_number: 'SQ1' })], error: null };
     state.results['notification_outbox:update'] = { data: [{ id: 1 }], error: null };
     state.results['profiles:select'] = { data: profile };
-    state.fetchMap = { 'exp.host': { status: 200, body: { data: { status: 'ok' } } }, 'transactionalSMS': { status: 201, body: { messageId: 'm1' } }, 'smtp/email': { status: 200, body: { id: 'e1' } } };
+    state.fetchMap = { 'exp.host': { status: 200, body: { data: { status: 'ok' } } }, 'api.mnotify.com': { status: 200, body: { status: 'success', code: '2000' } }, 'smtp/email': { status: 200, body: { id: 'e1' } } };
     const j = await (await run(h)).json();
     expect(j.sent).toBe(1);
-    const sms = state.fetches.find((f: any) => f.url.includes('transactionalSMS'));
-    expect(sms.body.recipient).toBe('233244123456'); expect(sms.body.content).toContain('Shaq Express');
+    const sms = state.fetches.find((f: any) => f.url.includes('api.mnotify.com'));
+    expect(sms.body.recipient).toEqual(['233244123456']); expect(sms.body.message).toContain('Shaq Express');
     expect(state.fetches.some((f: any) => f.url.includes('exp.host'))).toBe(true);
     expect(state.fetches.find((f: any) => f.url.includes('smtp/email')).body.to).toEqual([{ email: 'ama@x.com' }]);
   });
@@ -238,7 +238,7 @@ describe('send-notifications', () => {
     state.results['profiles:select'] = { data: profile };
     state.fetchMap = { 'exp.host': { status: 200, body: { data: { status: 'ok' } } }, 'smtp/email': { status: 200, body: {} } };
     await run(h);
-    expect(state.fetches.filter((f: any) => f.url.includes('transactionalSMS')).length).toBe(0);
+    expect(state.fetches.filter((f: any) => f.url.includes('api.mnotify.com')).length).toBe(0);
     expect(state.fetches.filter((f: any) => f.url.includes('smtp/email')).length).toBe(1);
   });
   test('one channel failing does not cause a duplicate re-send', async () => {
@@ -246,7 +246,7 @@ describe('send-notifications', () => {
     state.results['notification_outbox:select'] = { data: [job(1, 'package_delivered')], error: null };
     state.results['notification_outbox:update'] = { data: [{ id: 1 }], error: null };
     state.results['profiles:select'] = { data: profile };
-    state.fetchMap = { 'exp.host': { status: 200, body: { data: { status: 'ok' } } }, 'transactionalSMS': { status: 500, body: { message: 'error' } }, 'smtp/email': { status: 200, body: {} } };
+    state.fetchMap = { 'exp.host': { status: 200, body: { data: { status: 'ok' } } }, 'api.mnotify.com': { status: 500, body: { message: 'error' } }, 'smtp/email': { status: 200, body: {} } };
     const j = await (await run(h)).json();
     expect(j.sent).toBe(1); expect(j.retry).toBe(0);
   });
@@ -254,7 +254,7 @@ describe('send-notifications', () => {
     const h = await load('../send-notifications/index.ts');
     state.results['notification_outbox:update'] = { data: [{ id: 1 }], error: null };
     state.results['profiles:select'] = { data: profile };
-    state.fetchMap = { 'exp.host': { status: 500, body: {} }, 'transactionalSMS': { status: 500, body: {} }, 'smtp/email': { status: 500, body: {} } };
+    state.fetchMap = { 'exp.host': { status: 500, body: {} }, 'api.mnotify.com': { status: 500, body: {} }, 'smtp/email': { status: 500, body: {} } };
     state.results['notification_outbox:select'] = { data: [job(1, 'package_delivered')], error: null };
     expect((await (await run(h)).json()).retry).toBe(1);
     state.results['notification_outbox:select'] = { data: [{ ...job(1, 'package_delivered'), attempts: 4 }], error: null };
@@ -300,17 +300,17 @@ describe('send-sms-hook', () => {
       headers: { 'webhook-id': id, 'webhook-timestamp': ts, 'webhook-signature': `${o.extra ?? ''}v1,${mac}` } });
   };
   const good = { user: { phone: '233244123456' }, sms: { otp: '482913' } };
-  const smsCalls = () => state.fetches.filter((f: any) => f.url.includes('transactionalSMS'));
+  const smsCalls = () => state.fetches.filter((f: any) => f.url.includes('api.mnotify.com'));
 
   test('valid hook call texts the code to the normalised Ghana number', async () => {
-    state.fetchMap['transactionalSMS'] = { status: 201, body: { messageId: 'm1' } };
+    state.fetchMap['api.mnotify.com'] = { status: 200, body: { status: 'success', code: '2000' } };
     const h = await load('../send-sms-hook/index.ts');
     const res = await h(hookReq(good));
     expect(res.status).toBe(200);
     expect(smsCalls().length).toBe(1);
-    expect(smsCalls()[0].body.recipient).toBe('233244123456');
-    expect(smsCalls()[0].body.content).toContain('482913');
-    expect(smsCalls()[0].body.content.length).toBeLessThan(160);
+    expect(smsCalls()[0].body.recipient).toEqual(['233244123456']);
+    expect(smsCalls()[0].body.message).toContain('482913');
+    expect(smsCalls()[0].body.message.length).toBeLessThan(160);
   });
   test('rejects wrong signature, tampered body, stale timestamp and missing headers without sending', async () => {
     const h = await load('../send-sms-hook/index.ts');
@@ -325,7 +325,7 @@ describe('send-sms-hook', () => {
     expect(smsCalls().length).toBe(0);
   });
   test('accepts the right signature among several', async () => {
-    state.fetchMap['transactionalSMS'] = { status: 201, body: { messageId: 'm1' } };
+    state.fetchMap['api.mnotify.com'] = { status: 200, body: { status: 'success', code: '2000' } };
     const h = await load('../send-sms-hook/index.ts');
     expect((await h(hookReq(good, { extra: 'v1,AAAAAAAA ' }))).status).toBe(200);
   });
@@ -337,7 +337,7 @@ describe('send-sms-hook', () => {
     expect(smsCalls().length).toBe(0);
   });
   test('SMS provider failure gives a friendly 502 that does not contain the code, and the code is never logged', async () => {
-    state.fetchMap['transactionalSMS'] = { status: 500, body: { status: 'error', message: 'boom' } };
+    state.fetchMap['api.mnotify.com'] = { status: 500, body: { status: 'error', message: 'boom' } };
     const logged: string[] = []; const orig = console.error; console.error = (...a: any[]) => { logged.push(a.join(' ')); };
     const h = await load('../send-sms-hook/index.ts');
     const res = await h(hookReq(good)); console.error = orig;
@@ -373,7 +373,7 @@ describe('status emails (update 6)', () => {
     expect(proc.channels).toEqual(['push', 'email']);
     const asg = messageFor('package_assigned', { order_number: 'EB-1', rider_name: 'Kwame' })!;
     expect(asg.body).toContain('rider Kwame');
-    expect(messageFor('package_assigned', { order_number: 'EB-1' })!.body).toContain('one of our riders');
+    expect(messageFor('package_assigned', { order_number: 'EB-1' })!.body).toContain('an Ebenoba rider');
     expect(messageFor('package_in_transit', { order_number: 'EB-1', delivery_method: 'rider' })!.body).toContain('picked up');
     expect(messageFor('package_in_transit', { order_number: 'EB-1', delivery_method: 'courier' })!.body).not.toContain('picked up');
     const html = emailHtml('Ama Mensah', messageFor('package_in_transit', { order_number: 'EB-1' })!, 'package_in_transit');
@@ -498,7 +498,7 @@ describe('seller payouts (update 9)', () => {
     expect(recipientBody(null)).toBeNull();
     expect(recipientKey(recipientBody(momo as any) as any)).toBe('mobile_money|VOD|0244123456|ama mensah');
     expect(friendlyFailure('Your balance is not enough')).toContain('balance is too low');
-    expect(friendlyFailure('Invalid account number')).toContain('check "How we pay you"'.replace('check', 'check'));
+    expect(friendlyFailure('Invalid account number')).toContain('Payout details');
     expect(toCsv([['a', 'b,c', 'say "hi"']])).toBe('a,"b,c","say ""hi"""');
   });
 
@@ -590,7 +590,7 @@ describe('seller payouts (update 9)', () => {
     const a = messageFor('payout_sent', { amount_text: 'GH₵1,234.50', where_text: 'MTN mobile money ending 3456' })!;
     expect(a.channels).toEqual(['push', 'email', 'sms']); expect(a.body).toContain('GH₵1,234.50'); expect(a.body).toContain('ending 3456');
     const b = messageFor('payout_reversed', { amount_text: 'GH₵10.00', where_text: 'a bank' })!;
-    expect(b.body).toContain('How we pay you'); expect(b.body).not.toContain('undefined');
+    expect(b.body).toContain('Payout details'); expect(b.body).not.toContain('undefined');
   });
   test('webhook: a reversed transfer gives the admin a clear reason', async () => {
     const h = await load('../paystack-webhook/index.ts');
@@ -600,5 +600,32 @@ describe('seller payouts (update 9)', () => {
     await h(new Request('http://x', { method: 'POST', body, headers: { 'x-paystack-signature': sign(body) } }));
     const f = state.calls.find((c: any) => c.rpc === '_finish_payout').args;
     expect(f.p_ok).toBe(false); expect(f.p_reason).toContain('came back');
+  });
+});
+
+describe('SMS provider (update 11)', () => {
+  test('mNotify is the default: 233 number, approved sender, key in the query, success needs status "success"', async () => {
+    const { sendSms } = await import('../_shared/senders.ts');
+    env.MNOTIFY_API_KEY = 'k e/y'; env.SMS_SENDER_ID = 'EBENOBA'; delete env.SMS_PROVIDER;
+    state.fetchMap['api.mnotify.com'] = { status: 200, body: { status: 'success', code: '2000' } };
+    expect((await sendSms('0244123456', 'Hi')).ok).toBe(true);
+    const f = state.fetches.find((x: any) => x.url.includes('api.mnotify.com'));
+    expect(f.url).toBe('https://api.mnotify.com/api/sms/quick?key=k%20e%2Fy');
+    expect(f.body).toMatchObject({ recipient: ['233244123456'], sender: 'EBENOBA', message: 'Hi', is_schedule: false });
+    expect((await sendSms('+233244123456', 'Hi')).ok).toBe(true);
+    expect(state.fetches[1].body.recipient).toEqual(['233244123456']);
+  });
+  test('mNotify refusals and a missing key are reported, not hidden', async () => {
+    const { sendSms } = await import('../_shared/senders.ts');
+    env.MNOTIFY_API_KEY = 'k'; delete env.SMS_PROVIDER;
+    state.fetchMap['api.mnotify.com'] = { status: 200, body: { status: 'error', code: '1006', message: 'Invalid sender id' } };
+    const r = await sendSms('0244123456', 'Hi'); expect(r.ok).toBe(false); expect(r.detail).toContain('1006');
+    delete env.MNOTIFY_API_KEY; expect((await sendSms('0244123456', 'Hi')).detail).toContain('MNOTIFY_API_KEY');
+  });
+  test('SMS_PROVIDER=brevo still works', async () => {
+    const { sendSms } = await import('../_shared/senders.ts');
+    env.SMS_PROVIDER = 'brevo'; env.BREVO_API_KEY = 'b';
+    state.fetchMap['api.brevo.com'] = { status: 201, body: { messageId: 'm1' } };
+    expect((await sendSms('0244123456', 'Hi')).ok).toBe(true); delete env.SMS_PROVIDER;
   });
 });

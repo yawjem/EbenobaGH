@@ -14,14 +14,14 @@ export function messageFor(kind: string, p: P): Message | null {
   const from = p.shop_name ? ` from ${p.shop_name}` : '';
   switch (kind) {
     case 'package_paid':
-      return { title: 'Payment received', body: `Thank you! We received your payment for order ${n}. Your items are being prepared.`, channels: ['push', 'email'] };
+      return { title: 'Payment received', body: `Thank you! Payment for order ${n} was received. Your items are being prepared.`, channels: ['push', 'email'] };
     case 'package_processing':
-      return { title: 'The shop is preparing your order', body: `${p.shop_name ?? 'The shop'} is packing your items (order ${n}). We will tell you as soon as it is ready.`, channels: ['push', 'email'] };
+      return { title: 'The shop is preparing your order', body: `${p.shop_name ?? 'The shop'} is packing your items (order ${n}). A notification follows as soon as it is ready.`, channels: ['push', 'email'] };
     case 'package_ready':
       return { title: 'Waiting to be shipped', body: `Your package${from} (order ${n}) is packed and waiting to be shipped.`, channels: ['push', 'sms', 'email'] };
     case 'package_assigned': {
-      const who = p.rider_name ? `our rider ${p.rider_name}` : 'one of our riders';
-      return { title: 'A rider is assigned', body: `Your package${from} (order ${n}) has been given to ${who}. We will tell you again when it has been picked up.`, channels: ['push', 'email'] };
+      const who = p.rider_name ? `rider ${p.rider_name}` : 'an Ebenoba rider';
+      return { title: 'A rider is assigned', body: `Your package${from} (order ${n}) has been given to ${who}. Another update follows once it has been picked up.`, channels: ['push', 'email'] };
     }
     case 'package_dispatched':
       return { title: 'Your package has shipped', body: `Your package${from} (order ${n}) has been shipped.${courier(p)}`, channels: ['push', 'sms', 'email'] };
@@ -32,19 +32,19 @@ export function messageFor(kind: string, p: P): Message | null {
     case 'package_delivered':
       return { title: 'Delivered', body: `Your package${from} (order ${n}) has been delivered. Enjoy! Rate your purchase in the app.`, channels: ['push', 'sms', 'email'] };
     case 'package_cancelled':
-      return { title: 'Package cancelled', body: `Your package${from} (order ${n}) was cancelled. If you paid, contact us and we will help with a refund.`, channels: ['push', 'sms', 'email'] };
+      return { title: 'Package cancelled', body: `Your package${from} (order ${n}) was cancelled. If you paid, contact support for help with a refund.`, channels: ['push', 'sms', 'email'] };
     // Shop owners (push/email only, so seller alerts never cost SMS credit)
     case 'seller_new_order':
       return { title: 'New order', body: `You have a new paid order ${n}. Open My Shop and pack it.`, channels: ['push'] };
     case 'seller_approved':
       return { title: 'Your shop is approved', body: `${p.shop_name ?? 'Your shop'} is live on Ebenoba GH. Open the My Shop tab to add your products.`, channels: ['push', 'email'] };
     case 'seller_rejected':
-      return { title: 'Shop application update', body: `We could not approve ${p.shop_name ?? 'your shop'} yet.${p.reason ? ` Reason: ${p.reason}.` : ''} You can update your details and apply again.`, channels: ['push', 'email'] };
+      return { title: 'Shop application update', body: `${p.shop_name ?? 'The shop'} could not be approved yet.${p.reason ? ` Reason: ${p.reason}.` : ''} You can update your details and apply again.`, channels: ['push', 'email'] };
     // Payouts to shops. SMS is included: it only goes out once SMS is live and the owner has a phone number.
     case 'payout_sent':
-      return { title: 'Your payout has been sent', body: `We sent ${p.amount_text ?? 'your payout'} to your ${p.where_text ?? 'payout account'}. It should reach you shortly.`, channels: ['push', 'email', 'sms'] };
+      return { title: 'Your payout has been sent', body: `${p.amount_text ?? 'Your payout'} was sent to your ${p.where_text ?? 'payout account'}. It should reach you shortly.`, channels: ['push', 'email', 'sms'] };
     case 'payout_reversed':
-      return { title: 'Your payout did not arrive', body: `The ${p.amount_text ?? ''} we sent to your ${p.where_text ?? 'payout account'} came back. Open My Shop > How we pay you and check the number and the account name. We will send it again.`.replace('  ', ' '), channels: ['push', 'email', 'sms'] };
+      return { title: 'Your payout did not arrive', body: `The ${p.amount_text ?? ''} sent to your ${p.where_text ?? 'payout account'} came back. Open My Shop > Payout details and check the number and the account name. The payout will be sent again.`.replace('  ', ' '), channels: ['push', 'email', 'sms'] };
     default:
       return null;
   }

@@ -33,6 +33,12 @@ Deno.serve(async (req) => {
   if (!body?.address_id || !items.length || items.some((i: any) => !i.variant_id || !Number.isInteger(i.qty)))
     return json({ error: 'Invalid request.' }, 400);
 
+  const returnUrl = (() => {
+    const r = typeof body?.return_url === 'string' ? body.return_url : '';
+    const allowed = (Deno.env.get('WEB_ORIGINS') ?? '').split(',').map((x) => x.trim().replace(/\/$/, '')).filter(Boolean);
+    return r && allowed.some((o) => r.startsWith(o + '/')) ? r : '';
+  })();
+
   const admin = adminClient();
   const { data: order, error } = await admin.rpc('create_order', {
     p_buyer: user.id, p_address: body.address_id, p_items: items,
@@ -64,6 +70,8 @@ Deno.serve(async (req) => {
       currency: 'GHS',
       reference: order.reference,
       channels: ['mobile_money', 'card'],
+      // The website asks to come back to the order page after paying. Only our own site addresses (WEB_ORIGINS secret) are accepted.
+      ...(returnUrl ? { callback_url: returnUrl.replace('__ORDER__', order.order_id) } : {}),
       metadata: { order_id: order.order_id, order_number: order.order_number, buyer_id: user.id },
     }),
   });

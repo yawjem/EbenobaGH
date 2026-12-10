@@ -19,7 +19,7 @@ const friendly = (m: string) =>
   : /expired|invalid|incorrect/i.test(m) ? 'That code is wrong or has expired. Check it, or ask for a new one.'
   : /already (been )?registered|already exists|already in use|duplicate|taken/i.test(m) ? 'That is already used by another account. Sign in to that account instead, or use a different one.'
   : /manual linking|linking is disabled/i.test(m) ? 'Linking Google is switched off on the server. Ask the admin to turn on “Allow manual linking”.'
-  : /sms|twilio|provider|sender/i.test(m) ? 'We could not send the SMS right now. Please try again a bit later.'
+  : /sms|twilio|provider|sender/i.test(m) ? 'The SMS could not be sent right now. Please try again a bit later.'
   : m;
 
 export function LinkedAccounts() {
@@ -69,10 +69,10 @@ export function LinkedAccounts() {
     if (error) return Alert.alert('Could not add email sign-in', friendly(error.message));
     if (same) return done('Email sign-in added', 'You can now sign in with your email and password too.');
     setStep('code');
-    Alert.alert('Check your inbox', `We sent a 6-digit code to ${e}.`, undefined, 'success');
+    Alert.alert('Check your inbox', `A 6-digit code was sent to ${e}.`, undefined, 'success');
   };
   const verifyEmail = async () => {
-    if (!/^\d{6}$/.test(code)) return Alert.alert('Enter your code', 'Type the 6 digits we sent to your email.');
+    if (!/^\d{6}$/.test(code)) return Alert.alert('Enter your code', 'Type the 6-digit code sent to your email.');
     setBusy(true);
     const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code, type: 'email_change' });
     setBusy(false);
@@ -89,10 +89,10 @@ export function LinkedAccounts() {
     setBusy(false);
     if (error) return Alert.alert('Could not send the code', friendly(error.message));
     setStep('code');
-    Alert.alert('Check your phone', 'We sent a 6-digit code by SMS.', undefined, 'success');
+    Alert.alert('Check your phone', 'A 6-digit code was sent by SMS.', undefined, 'success');
   };
   const verifyPhone = async () => {
-    if (!/^\d{6}$/.test(code)) return Alert.alert('Enter your code', 'Type the 6 digits we sent by SMS.');
+    if (!/^\d{6}$/.test(code)) return Alert.alert('Enter your code', 'Type the 6-digit code sent by SMS.');
     const e164 = toE164Gh(phone)!;
     setBusy(true);
     const { error } = await supabase.auth.verifyOtp({ phone: e164, token: code, type: 'phone_change' });
@@ -159,7 +159,7 @@ export function LinkedAccounts() {
             <TextInput value={password} onChangeText={setPassword} placeholder="Choose a password (6+ characters)" secureTextEntry style={input} placeholderTextColor={colors.muted} />
             <Button title="Continue" onPress={sendEmail} loading={busy} style={{ marginTop: 12 }} />
           </>) : (<>
-            <Text style={{ fontWeight: '600' }}>Enter the code we emailed you</Text>
+            <Text style={{ fontWeight: '600' }}>Enter the code sent to your email</Text>
             <TextInput value={code} onChangeText={setCode} placeholder="6-digit code" keyboardType="number-pad" maxLength={6} style={input} placeholderTextColor={colors.muted} />
             <Button title="Confirm" onPress={verifyEmail} loading={busy} style={{ marginTop: 12 }} />
             <Pressable onPress={sendEmail} style={{ alignSelf: 'center', marginTop: 12 }}><Text style={{ color: colors.primary, fontWeight: '600' }}>Send a new code</Text></Pressable>
@@ -174,7 +174,7 @@ export function LinkedAccounts() {
             <TextInput value={phone} onChangeText={setPhone} placeholder="024 412 3456" keyboardType="phone-pad" style={input} placeholderTextColor={colors.muted} />
             <Button title="Send code" onPress={sendPhone} loading={busy} style={{ marginTop: 12 }} />
           </>) : (<>
-            <Text style={{ fontWeight: '600' }}>Enter the code we texted you</Text>
+            <Text style={{ fontWeight: '600' }}>Enter the code sent by SMS</Text>
             <TextInput value={code} onChangeText={setCode} placeholder="6-digit code" keyboardType="number-pad" maxLength={6} style={input} placeholderTextColor={colors.muted} />
             <Button title="Confirm" onPress={verifyPhone} loading={busy} style={{ marginTop: 12 }} />
             <Pressable onPress={sendPhone} style={{ alignSelf: 'center', marginTop: 12 }}><Text style={{ color: colors.primary, fontWeight: '600' }}>Send a new code</Text></Pressable>

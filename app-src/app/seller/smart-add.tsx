@@ -79,7 +79,7 @@ export default function SmartAdd() {
       <View style={{ backgroundColor: colors.blush, borderRadius: radius.md, padding: 14, flexDirection: 'row', gap: 12 }}>
         <Ionicons name="sparkles" size={24} color={colors.primary} />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontWeight: '700', color: colors.deep }}>Take the pictures. We write the listing.</Text>
+          <Text style={{ fontWeight: '700', color: colors.deep }}>Add the pictures. The listing is drafted for you.</Text>
           <Text style={{ color: colors.muted, fontSize: 13, marginTop: 4, lineHeight: 19 }}>Smart Add reads the box and the product and drafts the name, description and details. You check everything and fill in what it could not find, like the price.</Text>
           {left !== null && <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 12, marginTop: 8 }}>{left > 0 ? `${left} free Smart Add${left === 1 ? '' : 's'} left this month` : 'No free Smart Adds left this month'}</Text>}
         </View>

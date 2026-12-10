@@ -60,7 +60,7 @@ export default function RootLayout() {
           <Stack.Screen name="seller/products" options={{ title: 'My products' }} />
           <Stack.Screen name="seller/product" options={{ title: 'Product' }} />
           <Stack.Screen name="seller/smart-add" options={{ title: 'Smart Add' }} />
-          <Stack.Screen name="seller/payments" options={{ title: 'How we pay you' }} />
+          <Stack.Screen name="seller/payments" options={{ title: 'Payout details' }} />
           <Stack.Screen name="seller/statement" options={{ title: 'Earnings' }} />
           <Stack.Screen name="seller/orders" options={{ title: 'Shop orders' }} />
         </Stack>

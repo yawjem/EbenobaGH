@@ -33,7 +33,7 @@ export function friendlyFailure(msg: string | undefined | null): string {
   if (/insufficient|balance/i.test(m)) return 'Your Paystack balance is too low to send this. Top it up and try again.';
   if (/otp/i.test(m)) return 'Paystack is asking for an OTP. Switch off "Confirm transfers before sending" in your Paystack dashboard, then retry.';
   if (/not (been )?(enabled|activated)|third.?party|business.*(verify|activate)|not allowed|permission/i.test(m)) return 'Transfers are not switched on for this Paystack account yet.';
-  if (/recipient|account|invalid|resolve|name/i.test(m)) return 'Paystack could not use these account details. Ask the seller to check "How we pay you".';
+  if (/recipient|account|invalid|resolve|name/i.test(m)) return 'Paystack could not use these account details. Ask the seller to check "Payout details".';
   return m ? `Paystack said: ${m}`.slice(0, 280) : 'The transfer failed.';
 }
 

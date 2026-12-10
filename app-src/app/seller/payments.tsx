@@ -65,7 +65,7 @@ export default function HowWePayYou() {
     const { error } = await supabase.from('shop_payout_details').upsert(row);
     setBusy(false);
     if (error) return Alert.alert('Could not save', error.message);
-    Alert.alert('Saved', 'We will pay you here.', [{ text: 'Great', onPress: () => router.back() }], 'success');
+    Alert.alert('Saved', 'Payouts will be sent to this account.', [{ text: 'Great', onPress: () => router.back() }], 'success');
   };
 
   const inp = { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 12, marginTop: 6, backgroundColor: '#fff' } as const;
@@ -80,9 +80,9 @@ export default function HowWePayYou() {
   return (
     <ScrollView contentContainerStyle={{ ...column, padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled" style={{ backgroundColor: colors.bg }}>
       <View style={{ backgroundColor: colors.blush, borderRadius: radius.md, padding: 14 }}>
-        <Text style={{ fontWeight: '700', color: colors.deep }}>How you get paid</Text>
+        <Text style={{ fontWeight: '700', color: colors.deep }}>How payouts work</Text>
         <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19, marginTop: 6 }}>
-          Every {weekdayName(sum?.weekday ?? 3)} we pay out what you have earned from delivered orders, once the {sum?.hold_days ?? 7}-day return period has passed.
+          Payouts are sent every {weekdayName(sum?.weekday ?? 3)} for delivered orders, once the {sum?.hold_days ?? 7}-day return period has passed.
           {sum ? ` The smallest payout is GH₵ ${sum.minimum}. Smaller balances roll over to the next week.` : ''}
         </Text>
       </View>
@@ -115,7 +115,7 @@ export default function HowWePayYou() {
 
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 18, padding: 12, borderRadius: radius.md, backgroundColor: colors.goldSoft }}>
         <Ionicons name="shield-checkmark-outline" size={20} color={colors.goldText} />
-        <Text style={{ flex: 1, color: colors.goldText, fontSize: 12, lineHeight: 18 }}>For your protection, after you change these details we wait 48 hours before the next payout. Only you and Ebenoba GH can see them.</Text>
+        <Text style={{ flex: 1, color: colors.goldText, fontSize: 12, lineHeight: 18 }}>For your protection, payouts are paused for 48 hours after these details are changed. Only you and Ebenoba GH can see them.</Text>
       </View>
 
       <Button title="Save" loading={busy} onPress={save} style={{ marginTop: 24 }} />

@@ -110,7 +110,7 @@ export default function OrderDetail() {
                 <select value={d.status} onChange={(e) => set(p.id, 'status', e.target.value)}>{PACKAGE_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}</select></div>
               <div className="field"><label>Delivery method</label>
                 <select value={d.delivery_method} onChange={(e) => set(p.id, 'delivery_method', e.target.value)}>
-                  <option value="rider">Our rider</option><option value="courier">Courier (e.g. Shaq Express)</option><option value="pickup">Customer pickup</option></select></div>
+                  <option value="rider">Ebenoba rider</option><option value="courier">Courier (e.g. Shaq Express)</option><option value="pickup">Customer pickup</option></select></div>
               {d.delivery_method === 'rider' && <div className="field"><label>Rider</label>
                 <select value={d.rider_id} onChange={(e) => set(p.id, 'rider_id', e.target.value)}><option value="">— not assigned —</option>
                   {riders.map((r) => <option key={r.id} value={r.id}>{r.full_name || r.phone}</option>)}</select></div>}

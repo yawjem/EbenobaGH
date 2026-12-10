@@ -13,7 +13,7 @@ const say: Record<string, { title: string; body: (n: string) => string; kind: Ki
   dispatched:      { title: 'Your order has been shipped', body: (n) => `Order ${n} has left the shop.`, kind: 'info' },
   in_transit:      { title: 'Picked up and on its way', body: (n) => `Order ${n} is on its way to you. Open Orders to see your delivery code.`, kind: 'info' },
   awaiting_pickup: { title: 'Ready for pickup', body: (n) => `Order ${n} is ready for you to collect.`, kind: 'success' },
-  delivered:       { title: 'Delivered. Enjoy!', body: (n) => `Order ${n} has arrived. We hope you love it.`, kind: 'success' },
+  delivered:       { title: 'Delivered. Enjoy!', body: (n) => `Order ${n} has arrived. Enjoy!`, kind: 'success' },
   cancelled:       { title: 'An order was cancelled', body: (n) => `Order ${n} has been cancelled.`, kind: 'warn' },
 };
 

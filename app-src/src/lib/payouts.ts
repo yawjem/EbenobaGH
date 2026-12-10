@@ -33,7 +33,7 @@ export const payoutStatusText: Record<string, { text: string; tone: 'ok' | 'wait
   pending_approval: { text: 'Being checked', tone: 'wait' },
   processing: { text: 'On its way', tone: 'wait' },
   paid: { text: 'Paid', tone: 'ok' },
-  failed: { text: 'Problem. We are sorting it out', tone: 'bad' },
+  failed: { text: 'Problem. Being resolved', tone: 'bad' },
   cancelled: { text: 'Cancelled', tone: 'bad' },
   pending: { text: 'Being checked', tone: 'wait' },
 };

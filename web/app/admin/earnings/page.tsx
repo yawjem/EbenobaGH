@@ -104,7 +104,7 @@ export default function Earnings() {
 
   return (
     <>
-      <PageHeader title="Earnings & payouts" sub="Every week we prepare a payout for each shop that is owed enough. You approve it, and Paystack sends the money.">
+      <PageHeader title="Earnings & payouts" sub="A payout is prepared every week for each shop that is owed enough. You approve it, and Paystack sends the money.">
         <button className="btn soft" onClick={csv} disabled={!waiting.length}>Download CSV</button>
         <button className="btn" onClick={prepare} disabled={busy === 'batch'}>{busy === 'batch' ? 'Preparing…' : 'Prepare payouts now'}</button>
       </PageHeader>

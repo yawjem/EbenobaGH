@@ -1,0 +1,164 @@
+'use client';
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { supabase } from '@/lib/supabase';
+import { useCart } from '@/lib/cart';
+import { useRequireSignIn } from '@/lib/guard';
+import { ghs, REGIONS, toE164Gh, toLocalGh } from '@/lib/format';
+import { countryName } from '@/lib/countries';
+
+type Opt = { method: string; method_label: string; kind: string; speed: string; speed_label: string; fee: number; min_days: number; max_days: number };
+const HINT: Record<string, string> = { ebenoba_rider: 'Ebenoba riders. A delivery code confirms the hand-over.', shaq_express: 'Fast courier service within Ghana.', seamless: 'Courier service within Ghana.', fedex: 'International courier with tracking.' };
+const eta = (a: number, b: number) => (b === 0 ? 'Arrives today' : a === b ? `Arrives in ${a} day${a === 1 ? '' : 's'}` : `Arrives in ${a}–${b} days`);
+
+export default function Checkout() {
+  const { session, profile, loading } = useRequireSignIn();
+  const { items, subtotal, ready } = useCart();
+  const [addresses, setAddresses] = useState<any[]>([]);
+  const [addrId, setAddrId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [country, setCountry] = useState('GH');
+  const [countries, setCountries] = useState<string[]>([]);
+  const [f, setF] = useState({ recipient_name: '', phone: '', region: 'Ashanti', city: '', street: '', landmark: '', digital_address: '', region_text: '' });
+  const [opts, setOpts] = useState<Opt[] | null>(null);
+  const [method, setMethod] = useState<string | null>(null);
+  const [speed, setSpeed] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const intl = country !== 'GH';
+
+  useEffect(() => { setF((x) => ({ ...x, recipient_name: x.recipient_name || profile?.full_name || '', phone: x.phone || toLocalGh(profile?.phone) })); }, [profile?.id]);
+  useEffect(() => { supabase.rpc('delivery_countries').then(({ data }) => setCountries(((data as string[]) ?? []).filter((c) => c !== 'GH'))); }, []);
+
+  const loadAddresses = async () => {
+    const { data } = await supabase.from('addresses').select('*').order('is_default', { ascending: false });
+    setAddresses(data ?? []);
+    if (data?.length) setAddrId((cur) => cur ?? data[0].id); else setAdding(true);
+  };
+  useEffect(() => { if (session) loadAddresses(); }, [session?.user.id]);
+
+  // live delivery prices for THIS cart and address
+  const cartKey = items.map((i) => `${i.variantId}:${i.qty}`).join(',');
+  useEffect(() => {
+    if (!addrId || !session || !items.length) { setOpts([]); return; }
+    let live = true; setOpts(null);
+    supabase.rpc('delivery_quote', { p_address: addrId, p_items: items.map((i) => ({ variant_id: i.variantId, qty: i.qty })) }).then(({ data, error }) => {
+      if (!live) return;
+      const list: Opt[] = error ? [] : ((data as any[]) ?? []).map((o) => ({ ...o, fee: Number(o.fee) }));
+      setOpts(list); setMethod((m) => (m && list.some((o) => o.method === m) ? m : list[0]?.method ?? null));
+    });
+    return () => { live = false; };
+  }, [addrId, cartKey, session?.user.id]);
+
+  const methods = useMemo(() => Array.from(new Map((opts ?? []).map((o) => [o.method, o])).values()), [opts]);
+  const speeds = useMemo(() => (opts ?? []).filter((o) => o.method === method), [opts, method]);
+  useEffect(() => {
+    if (!speeds.length) { setSpeed(null); return; }
+    setSpeed((s) => (s && speeds.some((o) => o.speed === s) ? s : (speeds.find((o) => o.speed === 'three_days') ?? speeds[0]).speed));
+  }, [method, opts]);
+  const chosen = speeds.find((o) => o.speed === speed) ?? null;
+
+  const saveAddress = async () => {
+    setErr(null);
+    if (!f.recipient_name.trim() || !f.phone.trim() || !f.city.trim()) return setErr('Please add the name, phone number and city so the order can be delivered.');
+    let phone = f.phone.trim();
+    if (!intl) { if (!toE164Gh(f.phone)) return setErr('Use a Ghana mobile number, e.g. 024 412 3456. The rider will call it.'); }
+    else {
+      phone = phone.replace(/[^\d+]/g, '');
+      if (phone.replace(/\D/g, '').length < 7) return setErr('Include the country code in the phone number, e.g. +44 7700 900123.');
+      if (!f.street.trim()) return setErr('Couriers need the full street address.');
+    }
+    const { region_text, ...rest } = f;
+    const { data, error } = await supabase.from('addresses').insert({ ...rest, phone, country_code: country, region: intl ? (region_text || f.city) : f.region, user_id: session!.user.id, is_default: addresses.length === 0 }).select().single();
+    if (error) return setErr('Could not save the address: ' + error.message);
+    if (!intl && !profile?.phone) await supabase.from('profiles').update({ phone: toE164Gh(f.phone) }).eq('id', session!.user.id);
+    setAdding(false); setAddrId(data.id); loadAddresses();
+  };
+
+  const pay = async () => {
+    setErr(null);
+    if (!addrId) return setErr('Choose or add a delivery address first.');
+    if (!chosen) return setErr('Pick a delivery method and a delivery time.');
+    setBusy(true);
+    // The server re-prices the cart, works out delivery per package, creates the order and returns the Paystack payment page.
+    const { data, error } = await supabase.functions.invoke('checkout', {
+      body: { address_id: addrId, method: chosen.method, speed: chosen.speed, items: items.map((i) => ({ variant_id: i.variantId, qty: i.qty })), return_url: `${location.origin}/orders/__ORDER__` },
+    });
+    if (error || !data?.authorization_url) {
+      let m = data?.error as string | undefined;
+      if (!m && (error as any)?.context?.json) { try { m = (await (error as any).context.json())?.error; } catch { /* ignore */ } }
+      setBusy(false); return setErr(m ?? 'The payment could not be started. Please try again.');
+    }
+    // The cart is emptied by the server once payment is confirmed, so a cancelled payment loses nothing.
+    window.location.href = data.authorization_url;
+  };
+
+  if (loading || !session || !ready) return <div className="st-skel" style={{ height: 240 }} />;
+  if (!items.length) return <div className="st-empty"><h2>Your cart is empty</h2><Link className="btn" href="/">Start shopping</Link></div>;
+
+  return (
+    <>
+      <h1>Checkout</h1>
+      {err && <div className="st-note err" role="alert">{err}</div>}
+      <div className="st-two" style={{ marginTop: 10 }}>
+        <div>
+          <div className="st-box">
+            <h2>Delivery address</h2>
+            {addresses.map((a) => (
+              <button key={a.id} className={`st-pick ${addrId === a.id ? 'on' : ''}`} onClick={() => setAddrId(a.id)}>
+                <b>{a.recipient_name} · {a.phone}</b><div className="muted">{[a.street, a.landmark, a.city, a.region, a.country_code !== 'GH' ? countryName(a.country_code) : null].filter(Boolean).join(', ')}</div>
+              </button>))}
+            {!adding && <button className="btn soft" style={{ marginTop: 10 }} onClick={() => setAdding(true)}>Add a new address</button>}
+            {adding && (
+              <div className="st-form">
+                <label className="muted small">Deliver to</label>
+                <select className="st-input" value={country} onChange={(e) => setCountry(e.target.value)}>{['GH', ...countries].map((c) => <option key={c} value={c}>{countryName(c)}</option>)}</select>
+                {intl && <div className="st-note teal">International orders are shipped by FedEx. Delivery price depends on weight and speed.</div>}
+                <input placeholder="Recipient name" value={f.recipient_name} onChange={(e) => setF({ ...f, recipient_name: e.target.value })} />
+                <input placeholder={intl ? 'Phone with country code (e.g. +44 7700 900123)' : 'Phone (e.g. 024 412 3456)'} inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+                {intl ? <input placeholder="State / province (optional)" value={f.region_text} onChange={(e) => setF({ ...f, region_text: e.target.value })} />
+                  : <select value={f.region} onChange={(e) => setF({ ...f, region: e.target.value })}>{REGIONS.map((r) => <option key={r}>{r}</option>)}</select>}
+                <input placeholder="City / town" value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} />
+                <input placeholder="Street / house no." value={f.street} onChange={(e) => setF({ ...f, street: e.target.value })} />
+                <input placeholder="Landmark (optional)" value={f.landmark} onChange={(e) => setF({ ...f, landmark: e.target.value })} />
+                {!intl && <input placeholder="Ghana Post digital address (optional)" value={f.digital_address} onChange={(e) => setF({ ...f, digital_address: e.target.value.toUpperCase() })} />}
+                <div><button className="btn" onClick={saveAddress}>Save address</button>{addresses.length > 0 && <button className="btn ghost" style={{ marginLeft: 8 }} onClick={() => setAdding(false)}>Cancel</button>}</div>
+              </div>)}
+          </div>
+
+          <div className="st-box" style={{ marginTop: 16 }}>
+            <h2>Delivery method</h2>
+            {opts === null && <div className="st-skel" style={{ height: 58 }} />}
+            {opts !== null && !methods.length && <p className="muted">{addrId ? 'This order cannot be delivered to that address yet. Try another address or country.' : 'Choose an address to see delivery options.'}</p>}
+            {methods.map((m) => {
+              const cheapest = Math.min(...(opts ?? []).filter((o) => o.method === m.method).map((o) => o.fee));
+              return (
+                <button key={m.method} className={`st-pick ${method === m.method ? 'on' : ''}`} onClick={() => setMethod(m.method)}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><b>{m.method_label}</b><span className="muted small">from {ghs(cheapest)}</span></div>
+                  <div className="muted small">{HINT[m.method] ?? ''}</div>
+                </button>);
+            })}
+            {speeds.length > 0 && (<>
+              <h2 style={{ marginTop: 18 }}>Delivery time</h2><p className="muted small" style={{ marginTop: -6 }}>Faster delivery costs more. Slower delivery costs less.</p>
+              {speeds.map((o) => (
+                <button key={o.speed} className={`st-pick ${speed === o.speed ? 'on' : ''}`} onClick={() => setSpeed(o.speed)}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{o.speed_label}</b><b>{ghs(o.fee)}</b></div><div className="muted small">{eta(o.min_days, o.max_days)}</div>
+                </button>))}
+            </>)}
+          </div>
+        </div>
+
+        <aside className="st-box st-sum">
+          <h2>Summary</h2>
+          {items.map((i) => <div key={i.variantId} className="r small"><span>{i.qty} × {i.title}{i.variantLabel !== 'Default' ? ` (${i.variantLabel})` : ''}</span><span>{ghs(i.qty * i.price)}</span></div>)}
+          <div className="r" style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}><span>Items ({items.reduce((n, i) => n + i.qty, 0)})</span><b>{ghs(subtotal)}</b></div>
+          <div className="r"><span>Delivery{chosen ? ` · ${chosen.method_label}` : ''}</span><b>{chosen ? ghs(chosen.fee) : '—'}</b></div>
+          <div className="r t"><span>Total</span><span>{ghs(subtotal + (chosen?.fee ?? 0))}</span></div>
+          <p className="muted small">Item prices are confirmed again when you pay, so a price change never surprises you.</p>
+          <div className="st-trust">Secure payment with MTN MoMo, Telecel Cash, AT Money or card.</div>
+          <button className="btn" style={{ width: '100%', marginTop: 14, padding: 14, fontSize: 15 }} disabled={!chosen || busy || items.some((i) => i.stock <= 0)} onClick={pay}>{busy ? 'Opening payment…' : chosen ? `Pay ${ghs(subtotal + chosen.fee)}` : 'Pay now'}</button>
+        </aside>
+      </div>
+    </>
+  );
+}

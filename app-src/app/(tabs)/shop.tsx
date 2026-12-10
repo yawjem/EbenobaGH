@@ -37,7 +37,7 @@ export default function MyShop() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   if (loading) return <StatsSkeleton />;
-  if (!shop) return <Empty icon="storefront-outline" title="Your shop is not ready yet" text="If you have applied, we will notify you as soon as it is approved." />;
+  if (!shop) return <Empty icon="storefront-outline" title="Your shop is not ready yet" text="If an application was submitted, a notification is sent as soon as it is approved." />;
 
   const todo = stats?.to_do ?? {};
   const bal = stats?.balance ?? {};
@@ -98,12 +98,12 @@ export default function MyShop() {
         <View style={{ marginHorizontal: 12, gap: 10 }}>
           <Pressable onPress={() => router.push('/seller/statement')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.lg, backgroundColor: colors.blush }}>
             <Ionicons name="cash-outline" size={24} color={colors.primary} />
-            <View style={{ flex: 1 }}><Text style={{ fontWeight: '700', color: colors.deep }}>Earnings and payouts</Text><Text style={{ color: colors.muted, fontSize: 12, marginTop: 1 }}>What you are owed, what we have paid, and a statement to export</Text></View>
+            <View style={{ flex: 1 }}><Text style={{ fontWeight: '700', color: colors.deep }}>Earnings and payouts</Text><Text style={{ color: colors.muted, fontSize: 12, marginTop: 1 }}>What you are owed, what has been paid, and a statement to export</Text></View>
             <Ionicons name="chevron-forward" size={18} color={colors.muted} />
           </Pressable>
           <Pressable onPress={() => router.push('/seller/payments')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.lg, backgroundColor: colors.tealSoft }}>
             <Ionicons name="wallet-outline" size={24} color={colors.tealText} />
-            <View style={{ flex: 1 }}><Text style={{ fontWeight: '700', color: colors.tealText }}>How we pay you</Text><Text style={{ color: colors.muted, fontSize: 12, marginTop: 1 }}>Mobile money or bank account</Text></View>
+            <View style={{ flex: 1 }}><Text style={{ fontWeight: '700', color: colors.tealText }}>Payout details</Text><Text style={{ color: colors.muted, fontSize: 12, marginTop: 1 }}>Mobile money or bank account</Text></View>
             <Ionicons name="chevron-forward" size={18} color={colors.muted} />
           </Pressable>
         </View>

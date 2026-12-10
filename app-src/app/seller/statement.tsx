@@ -70,8 +70,8 @@ export default function Statement() {
       {sum && !sum.details_ok && (
         <Pressable onPress={() => router.push('/seller/payments')} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', padding: 14, borderRadius: radius.md, backgroundColor: colors.goldSoft, marginBottom: 12 }}>
           <Ionicons name="warning-outline" size={22} color={colors.goldText} />
-          <View style={{ flex: 1 }}><Text style={{ fontWeight: '700', color: colors.goldText }}>Tell us how to pay you</Text>
-            <Text style={{ color: colors.goldText, fontSize: 12, marginTop: 2 }}>We cannot send your money until you add a mobile money or bank account.</Text></View>
+          <View style={{ flex: 1 }}><Text style={{ fontWeight: '700', color: colors.goldText }}>Payout details needed</Text>
+            <Text style={{ color: colors.goldText, fontSize: 12, marginTop: 2 }}>Payouts cannot be sent until a mobile money or bank account is added.</Text></View>
           <Ionicons name="chevron-forward" size={18} color={colors.goldText} />
         </Pressable>)}
 
@@ -84,7 +84,7 @@ export default function Statement() {
       {sum && sum.ready > 0 && sum.ready < sum.minimum && <Text style={{ color: colors.muted, fontSize: 12, marginTop: 8 }}>The smallest payout is {ghs(sum.minimum)}. Your balance rolls over until it reaches that.</Text>}
 
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-        <Button title="How we pay you" variant="soft" onPress={() => router.push('/seller/payments')} style={{ flex: 1, paddingVertical: 11 }} />
+        <Button title="Payout details" variant="soft" onPress={() => router.push('/seller/payments')} style={{ flex: 1, paddingVertical: 11 }} />
         <Button title="Export" variant="outline" onPress={exportCsv} style={{ flex: 1, paddingVertical: 11 }} />
       </View>
 
@@ -122,7 +122,7 @@ export default function Statement() {
               <Text style={{ color: colors.muted, fontSize: 11, marginTop: 2 }}>{d?.method === 'bank' ? `${d.bank ?? 'Bank'} ····${String(d.number ?? '').slice(-4)}` : d ? `${d.network} ····${String(d.number ?? '').slice(-4)}` : ''}</Text>
             </View>);
         })}
-        {!payouts.length && <Text style={{ color: colors.muted, textAlign: 'center', marginTop: 30 }}>No payouts yet. We pay every {weekdayName(sum?.weekday ?? 3)}.</Text>}
+        {!payouts.length && <Text style={{ color: colors.muted, textAlign: 'center', marginTop: 30 }}>No payouts yet. Payouts are sent every {weekdayName(sum?.weekday ?? 3)}.</Text>}
       </>)}
     </ScrollView>
   );

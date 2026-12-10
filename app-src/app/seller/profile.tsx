@@ -81,7 +81,7 @@ export default function ShopProfile() {
       <Text style={lab}>Monthly sales goal (GH₵)</Text>
       <TextInput style={inp} keyboardType="decimal-pad" value={f.monthly_goal} onChangeText={(v) => setF({ ...f, monthly_goal: v })} placeholder="e.g. 5000" />
 
-      {head('Where we pay you', colors.tealText)}
+      {head('Payout account', colors.tealText)}
       <Pressable onPress={() => router.push('/seller/payments')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, padding: 14, borderRadius: radius.md, backgroundColor: colors.tealSoft }}>
         <Ionicons name="wallet-outline" size={22} color={colors.tealText} />
         <Text style={{ flex: 1, color: colors.tealText, fontWeight: '700' }}>Mobile money or bank account for payouts</Text>

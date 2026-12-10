@@ -54,7 +54,7 @@ export default function Account() {
 
       <View style={{ padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderColor: colors.border }}>
         <View style={{ flex: 1, paddingRight: 12 }}><Text style={{ fontWeight: '600' }}>Personalised recommendations</Text>
-          <Text style={{ color: colors.muted, fontSize: 12 }}>Turning this off deletes the activity we saved about you.</Text></View>
+          <Text style={{ color: colors.muted, fontSize: 12 }}>Turning this off deletes the saved activity history.</Text></View>
         <Switch value={track} trackColor={{ true: colors.primary }}
           onValueChange={async (v) => { setTrack(v); await setConsent(v ? 'yes' : 'no'); refreshProfile(); }} />
       </View>

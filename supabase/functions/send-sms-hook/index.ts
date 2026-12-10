@@ -1,5 +1,5 @@
 // Supabase Auth "Send SMS" hook -> POST /functions/v1/send-sms-hook
-// Supabase makes the login code and calls this function to deliver it; we send it with Brevo SMS.
+// Supabase makes the login code and calls this function to deliver it; it is sent by SMS through mNotify (or Brevo when SMS_PROVIDER=brevo).
 // Deploy with:  supabase functions deploy send-sms-hook --no-verify-jwt
 // Then: Dashboard -> Authentication -> Hooks -> Send SMS -> HTTPS -> this function's URL -> Generate secret,
 // and save the secret:  supabase secrets set SEND_SMS_HOOK_SECRET="v1,whsec_..."
@@ -28,6 +28,6 @@ Deno.serve(async (req) => {
   if (!/^\d{4,10}$/.test(otp)) return fail(400, 'bad request');
 
   const r = await sendSms(phone, otpMessage(otp));
-  if (!r.ok) { console.error('login sms failed', r.detail); return fail(502, 'We could not send the code. Please try again.'); }
+  if (!r.ok) { console.error('login sms failed', r.detail); return fail(502, 'The code could not be sent. Please try again.'); }
   return new Response(JSON.stringify({}), { status: 200, headers: { 'Content-Type': 'application/json' } });
 });

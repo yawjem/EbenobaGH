@@ -40,7 +40,7 @@ export default function Apply() {
     <View style={{ flex: 1, padding: 24, justifyContent: 'center' }}>
       <View style={{ backgroundColor: colors.goldSoft, borderRadius: radius.lg, padding: 20 }}>
         <Text style={{ fontSize: 18, fontWeight: '800', color: colors.goldText }}>Application received</Text>
-        <Text style={{ marginTop: 8, color: colors.text, lineHeight: 20 }}>“{app.shop_name}” is waiting for approval. We will notify you as soon as it is reviewed, and a My Shop tab will appear in the app.</Text>
+        <Text style={{ marginTop: 8, color: colors.text, lineHeight: 20 }}>“{app.shop_name}” is waiting for approval. A notification is sent as soon as it is reviewed, and a My Shop tab will appear in the app.</Text>
       </View>
     </View>);
 

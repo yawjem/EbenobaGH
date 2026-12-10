@@ -24,10 +24,34 @@ export function useMyShop() {
 // because reading a phone's local file back with fetch() is unreliable and can give an empty picture.
 const pickedBytes = new Map<string, string>();
 
+// Asks how the picture should be added, then opens the gallery or the camera.
+const askSource = () => new Promise<'upload' | 'camera' | null>((resolve) => {
+  Alert.alert('Add a picture', 'Clear, well-lit pictures sell best.', [
+    { text: 'Upload a clear photo', onPress: () => resolve('upload') },
+    { text: 'Take a clear picture', onPress: () => resolve('camera') },
+    { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
+  ], 'info');
+});
+
 export async function pickImage(square = false): Promise<string | null> {
-  const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!perm.granted) { Alert.alert('Photos are off', 'Allow photo access in your phone settings to add pictures.'); return null; }
-  const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7, allowsEditing: true, aspect: square ? [1, 1] : [4, 3], base64: true });
+  const source = await askSource();
+  if (!source) return null;
+  const opts = { mediaTypes: ['images'] as ImagePicker.MediaType[], quality: 0.7, allowsEditing: true, aspect: (square ? [1, 1] : [4, 3]) as [number, number], base64: true };
+  let r: ImagePicker.ImagePickerResult;
+  try {
+    if (source === 'camera') {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) { Alert.alert('Camera is off', 'Allow camera access in the phone settings to take pictures.'); return null; }
+      r = await ImagePicker.launchCameraAsync(opts);
+    } else {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) { Alert.alert('Photos are off', 'Allow photo access in the phone settings to upload pictures.'); return null; }
+      r = await ImagePicker.launchImageLibraryAsync(opts);
+    }
+  } catch {
+    Alert.alert('Could not open it', source === 'camera' ? 'The camera could not be opened. Try uploading a photo instead.' : 'The gallery could not be opened. Please try again.');
+    return null;
+  }
   if (r.canceled) return null;
   const a = r.assets[0];
   if (a.base64) pickedBytes.set(a.uri, a.base64);
