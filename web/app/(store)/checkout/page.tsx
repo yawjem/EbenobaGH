@@ -7,8 +7,10 @@ import { useRequireSignIn } from '@/lib/guard';
 import { ghs, REGIONS, toE164Gh, toLocalGh } from '@/lib/format';
 import { countryName } from '@/lib/countries';
 
-type Opt = { method: string; method_label: string; kind: string; speed: string; speed_label: string; fee: number; min_days: number; max_days: number; available?: boolean; reason?: string | null };
+type Opt = { method: string; method_label: string; kind: string; speed: string; speed_label: string; fee: number; min_days: number; max_days: number; eta_from?: string; eta_to?: string; available?: boolean; reason?: string | null };
 const HINT: Record<string, string> = { ebenoba_rider: 'Ebenoba riders. A delivery code confirms the hand-over.', shaq_express: 'Fast courier service within Ghana.', seamless: 'Courier service within Ghana.', fedex: 'International courier with tracking.' };
+const dayName = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('en-GH', { weekday: 'short', day: 'numeric', month: 'short' });
+const etaOpt = (o: { min_days: number; max_days: number; eta_from?: string; eta_to?: string }) => o.eta_from && o.eta_to ? (o.eta_from === o.eta_to ? `Arrives ${dayName(o.eta_from)}` : `Arrives ${dayName(o.eta_from)} – ${dayName(o.eta_to)}`) : eta(o.min_days, o.max_days);
 const eta = (a: number, b: number) => (b === 0 ? 'Arrives today' : a === b ? `Arrives in ${a} day${a === 1 ? '' : 's'}` : `Arrives in ${a}–${b} days`);
 
 export default function Checkout() {
@@ -148,7 +150,7 @@ export default function Checkout() {
               <h2 style={{ marginTop: 18 }}>Delivery time</h2><p className="muted small" style={{ marginTop: -6 }}>Faster delivery costs more. Slower delivery costs less.</p>
               {speeds.map((o) => (
                 <button key={o.speed} className={`st-pick ${speed === o.speed ? 'on' : ''}`} onClick={() => setSpeed(o.speed)}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{o.speed_label}</b><b>{ghs(o.fee)}</b></div><div className="muted small">{eta(o.min_days, o.max_days)}</div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{o.speed_label}</b><b>{ghs(o.fee)}</b></div><div className="muted small">{etaOpt(o)}</div>
                 </button>))}
             </>)}
           </div>

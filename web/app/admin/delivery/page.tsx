@@ -10,16 +10,22 @@ export default function Delivery() {
   const [speeds, setSpeeds] = useState<any[]>([]);
   const [avail, setAvail] = useState<Set<string>>(new Set());
   const [zones, setZones] = useState<any[]>([]);
+  const [legs, setLegs] = useState<any[]>([]);
+  const [hol, setHol] = useState<any[]>([]);
+  const [nh, setNh] = useState({ day: '', name: '' });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [nz, setNz] = useState({ name: '', countries: '', base_fee: '', per_kg_fee: '' });
 
   const load = async () => {
-    const [m, s, a, z] = await Promise.all([
+    const [m, s, a, z, hl, ho] = await Promise.all([
       supabase.from('delivery_methods').select('*').order('sort'),
       supabase.from('delivery_speeds').select('*').order('sort'),
       supabase.from('delivery_method_speeds').select('*'),
       supabase.from('delivery_zones').select('*').order('base_fee'),
+      supabase.from('hub_legs').select('*').order('min_days').order('region'),
+      supabase.from('delivery_holidays').select('*').order('day'),
     ]);
+    setLegs(hl.data ?? []); setHol(ho.data ?? []);
     setMethods(m.data ?? []); setSpeeds(s.data ?? []); setZones(z.data ?? []);
     setAvail(new Set((a.data ?? []).map((x: any) => `${x.method_code}|${x.speed_code}`)));
   };
@@ -69,6 +75,26 @@ export default function Delivery() {
             <td><input type="number" step="0.05" min="0.05" defaultValue={m.factor} onBlur={(e) => Number(e.target.value) > 0 && Number(e.target.value) !== Number(m.factor) && saveMethod(m.code, { factor: Number(e.target.value) })} /></td>
             <td><select defaultValue={String(m.is_active)} onChange={(e) => saveMethod(m.code, { is_active: e.target.value === 'true' })}><option value="true">On</option><option value="false">Off</option></select></td></tr>))}</tbody>
       </table></div>
+
+      <h2>Days to the Kumasi hub</h2>
+      <p className="muted small">Parcels travel from the shop to the Ebenoba hub in Kumasi, then to the customer. Delivery time = days from the shop to the hub + handling at the hub (Settings) + days from the hub to the customer. Anything in Kumasi counts as 0 days. A delivery time such as “48 hours” is only offered when the route can meet it.</p>
+      <div className="table-wrap" style={{ marginBottom: 24 }}><table>
+        <thead><tr><th>Region</th><th style={{ width: 110 }}>Fewest days</th><th style={{ width: 110 }}>Most days</th></tr></thead>
+        <tbody>{legs.map((l) => (
+          <tr key={l.region}><td>{l.region}</td>
+            <td><input type="number" min="0" defaultValue={l.min_days} onBlur={async (e) => Number(e.target.value) !== l.min_days && done((await supabase.from('hub_legs').update({ min_days: Number(e.target.value) }).eq('region', l.region)).error, 'Saved.')} /></td>
+            <td><input type="number" min="0" defaultValue={l.max_days} onBlur={async (e) => Number(e.target.value) !== l.max_days && done((await supabase.from('hub_legs').update({ max_days: Number(e.target.value) }).eq('region', l.region)).error, 'Saved.')} /></td></tr>))}</tbody>
+      </table></div>
+
+      <h2>Days without delivery</h2>
+      <p className="muted small">Sundays are always skipped. Add public holidays here so estimated dates stay honest.</p>
+      <div className="table-wrap" style={{ marginBottom: 12 }}><table>
+        <thead><tr><th>Date</th><th>Holiday</th><th style={{ width: 90 }}></th></tr></thead>
+        <tbody>{hol.map((h) => (<tr key={h.day}><td>{h.day}</td><td>{h.name}</td><td><button className="btn ghost sm" onClick={async () => { await supabase.from('delivery_holidays').delete().eq('day', h.day); load(); }}>Remove</button></td></tr>))}
+          <tr><td><input type="date" value={nh.day} onChange={(e) => setNh({ ...nh, day: e.target.value })} /></td><td><input placeholder="Name" value={nh.name} onChange={(e) => setNh({ ...nh, name: e.target.value })} /></td>
+            <td><button className="btn sm" disabled={!nh.day || !nh.name.trim()} onClick={async () => { done((await supabase.from('delivery_holidays').insert({ day: nh.day, name: nh.name.trim() })).error, 'Holiday added.'); setNh({ day: '', name: '' }); load(); }}>Add</button></td></tr></tbody>
+      </table></div>
+      <div style={{ marginBottom: 24 }} />
 
       <h2>Delivery times</h2>
       <div className="table-wrap" style={{ marginBottom: 24 }}><table>

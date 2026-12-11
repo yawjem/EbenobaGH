@@ -16,13 +16,15 @@ import { countryName } from '../src/lib/countries';
 import { column } from '../src/lib/responsive';
 import { Skeleton } from '../src/components/Skeleton';
 
-type Opt = { method: string; method_label: string; kind: string; speed: string; speed_label: string; fee: number; min_days: number; max_days: number; available?: boolean; reason?: string | null };
+type Opt = { method: string; method_label: string; kind: string; speed: string; speed_label: string; fee: number; min_days: number; max_days: number; eta_from?: string; eta_to?: string; available?: boolean; reason?: string | null };
 const METHOD_HINT: Record<string, string> = {
   ebenoba_rider: 'Ebenoba riders. A delivery code confirms the hand-over.',
   shaq_express: 'Fast courier service within Ghana.',
   seamless: 'Courier service within Ghana.',
   fedex: 'International courier with tracking.',
 };
+const dayName = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('en-GH', { weekday: 'short', day: 'numeric', month: 'short' });
+const etaOpt = (o: { min_days: number; max_days: number; eta_from?: string; eta_to?: string }) => o.eta_from && o.eta_to ? (o.eta_from === o.eta_to ? `Arrives ${dayName(o.eta_from)}` : `Arrives ${dayName(o.eta_from)} – ${dayName(o.eta_to)}`) : eta(o.min_days, o.max_days);
 const eta = (a: number, b: number) => (b === 0 ? 'Arrives today' : a === b ? `Arrives in ${a} day${a === 1 ? '' : 's'}` : `Arrives in ${a}–${b} days`);
 
 const REGIONS = ['Greater Accra', 'Ashanti', 'Western', 'Central', 'Eastern', 'Volta', 'Northern', 'Upper East', 'Upper West', 'Bono', 'Bono East', 'Ahafo', 'Oti', 'Savannah', 'North East', 'Western North'];
@@ -171,7 +173,7 @@ export default function Checkout() {
             <Pressable key={o.speed} onPress={() => setSpeed(o.speed)} style={{ marginTop: 8, padding: 12, borderRadius: radius.md, borderWidth: 1.5, borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.blush : '#fff', flexDirection: 'row', alignItems: 'center' }}>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '800', color: colors.text }}>{o.speed_label}</Text>
-                <Text style={{ color: colors.muted, fontSize: 12 }}>{eta(o.min_days, o.max_days)}</Text></View>
+                <Text style={{ color: colors.muted, fontSize: 12 }}>{etaOpt(o)}</Text></View>
               <Text style={{ fontWeight: '800', color: on ? colors.primary : colors.text }}>{ghs(o.fee)}</Text>
             </Pressable>);
         })}</>)}

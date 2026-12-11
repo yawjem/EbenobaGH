@@ -8,7 +8,7 @@ export default function Terms() {
       <p className="muted">Last updated: December 2026</p>
 
       <h2>1. Delivery times</h2>
-      <p>The “48-hour delivery” promotion applies to orders placed with the 48 hours delivery option and delivered within Ghana. The delivery estimate is shown at checkout before payment. The exact working of the 48 hours is stated in the delivery estimate at checkout. Delays caused by weather, road conditions, incorrect addresses or a recipient who cannot be reached are not covered by the estimate.</p>
+      <p>The “48-hour delivery” option is available only when the seller and the delivery address are both in or very near Kumasi. For all other routes the delivery time depends on the distance between the seller, the Ebenoba hub in Kumasi and the delivery address, and the earliest delivery option offered at checkout is the one that can be met. The delivery estimate is shown at checkout before payment. The exact working of the 48 hours is stated in the delivery estimate at checkout. Delays caused by weather, road conditions, incorrect addresses or a recipient who cannot be reached are not covered by the estimate.</p>
 
       <h2>2. Delivery methods</h2>
       <p><b>Ebenoba Rider</b> is offered only where a rider can safely carry the order. It is not available when the order weighs more than the rider limit, when an item is larger than 55 × 45 × 45 cm once packed, or when the items together are too bulky for one trip. When a method is not available for an order it is shown greyed out at checkout, and another method (a courier) can be chosen. Large items such as refrigerators, ovens and furniture are delivered by courier.</p>

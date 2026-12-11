@@ -197,3 +197,11 @@ Run `supabase/migrations/018_delivery_rules.sql` in the SQL editor, then `supaba
 - Products now have a packed size (length, width, height in cm) in the app, the website and the spreadsheet upload. It is required to go Live. Products without a size are judged by weight only.
 - Website: new home banner text with "T&Cs apply" linking to the new /terms page (draft, needs legal review).
 - Rebuild the app for the new fields (`bash sync-app.sh`, then a new EAS build or OTA update).
+
+## Update 15: delivery time from the route (48 hours = Kumasi)
+Run `supabase/migrations/019_route_delivery_times.sql` after 018, then push to GitHub (website) and run `bash sync-app.sh` (app).
+- Delivery time = days from the shop to the Kumasi hub + hub handling + days from the hub to the customer. Anything in Kumasi is 0 days from the hub.
+- A speed is offered only if the route can meet it. 48 hours therefore appears only for Kumasi to Kumasi (and very near). Accra to Kumasi starts at 3 days; far north routes start at 1 week.
+- Checkout shows dates ("Arrives Sat 12 Dec - Mon 14 Dec"). Sundays and holidays are skipped; orders after the cut-off hour (default 2 pm) start the next working day.
+- Admin > Delivery: days to the hub per region, holidays. Admin > Settings: hub_handling_min_days, hub_handling_max_days, order_cutoff_hour.
+- The day figures are placeholders until checked against real courier times.
