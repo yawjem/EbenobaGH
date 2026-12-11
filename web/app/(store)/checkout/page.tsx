@@ -7,7 +7,7 @@ import { useRequireSignIn } from '@/lib/guard';
 import { ghs, REGIONS, toE164Gh, toLocalGh } from '@/lib/format';
 import { countryName } from '@/lib/countries';
 
-type Opt = { method: string; method_label: string; kind: string; speed: string; speed_label: string; fee: number; min_days: number; max_days: number };
+type Opt = { method: string; method_label: string; kind: string; speed: string; speed_label: string; fee: number; min_days: number; max_days: number; available?: boolean; reason?: string | null };
 const HINT: Record<string, string> = { ebenoba_rider: 'Ebenoba riders. A delivery code confirms the hand-over.', shaq_express: 'Fast courier service within Ghana.', seamless: 'Courier service within Ghana.', fedex: 'International courier with tracking.' };
 const eta = (a: number, b: number) => (b === 0 ? 'Arrives today' : a === b ? `Arrives in ${a} day${a === 1 ? '' : 's'}` : `Arrives in ${a}–${b} days`);
 
@@ -23,6 +23,7 @@ export default function Checkout() {
   const [opts, setOpts] = useState<Opt[] | null>(null);
   const [method, setMethod] = useState<string | null>(null);
   const [speed, setSpeed] = useState<string | null>(null);
+  const [blockedMsg, setBlockedMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const intl = country !== 'GH';
@@ -45,7 +46,7 @@ export default function Checkout() {
     supabase.rpc('delivery_quote', { p_address: addrId, p_items: items.map((i) => ({ variant_id: i.variantId, qty: i.qty })) }).then(({ data, error }) => {
       if (!live) return;
       const list: Opt[] = error ? [] : ((data as any[]) ?? []).map((o) => ({ ...o, fee: Number(o.fee) }));
-      setOpts(list); setMethod((m) => (m && list.some((o) => o.method === m) ? m : list[0]?.method ?? null));
+      setOpts(list); setMethod((m) => (m && list.some((o) => o.method === m && o.available !== false) ? m : (list.find((o) => o.available !== false) ?? null)?.method ?? null));
     });
     return () => { live = false; };
   }, [addrId, cartKey, session?.user.id]);
@@ -132,11 +133,16 @@ export default function Checkout() {
             {opts !== null && !methods.length && <p className="muted">{addrId ? 'This order cannot be delivered to that address yet. Try another address or country.' : 'Choose an address to see delivery options.'}</p>}
             {methods.map((m) => {
               const cheapest = Math.min(...(opts ?? []).filter((o) => o.method === m.method).map((o) => o.fee));
+              const blocked = m.available === false;
               return (
-                <button key={m.method} className={`st-pick ${method === m.method ? 'on' : ''}`} onClick={() => setMethod(m.method)}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><b>{m.method_label}</b><span className="muted small">from {ghs(cheapest)}</span></div>
-                  <div className="muted small">{HINT[m.method] ?? ''}</div>
-                </button>);
+                <div key={m.method}>
+                  <button className={`st-pick ${!blocked && method === m.method ? 'on' : ''}`} aria-disabled={blocked} style={blocked ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+                    onClick={() => { if (blocked) setBlockedMsg(m.reason ?? 'This delivery method is unavailable for your order.'); else { setBlockedMsg(null); setMethod(m.method); } }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><b>{m.method_label}</b><span className="muted small">{blocked ? 'Unavailable' : `from ${ghs(cheapest)}`}</span></div>
+                    <div className="muted small">{HINT[m.method] ?? ''}</div>
+                  </button>
+                  {blocked && blockedMsg === (m.reason ?? 'This delivery method is unavailable for your order.') && <div className="st-note err" role="alert">{blockedMsg}</div>}
+                </div>);
             })}
             {speeds.length > 0 && (<>
               <h2 style={{ marginTop: 18 }}>Delivery time</h2><p className="muted small" style={{ marginTop: -6 }}>Faster delivery costs more. Slower delivery costs less.</p>

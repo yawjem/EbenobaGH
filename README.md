@@ -151,6 +151,49 @@ Flow: sales are held for the return window (default 7 days) -> every **payout da
 3. In the Paystack dashboard: Settings → Webhooks already points at paystack-webhook; transfer events (transfer.success / failed / reversed) arrive on the same URL. Settings → Preferences: switch OFF "Confirm transfers before sending" (otherwise every transfer waits for an OTP).
 4. Schedule the weekly batch once, in the SQL editor: `select cron.schedule('weekly-payout-batch', '0 7 * * *', 'select public.create_payout_batch()');` (it runs daily but only acts on the payout weekday). Check `release-earnings` is scheduled too.
 5. Settings in admin Settings: `payout_weekday` (1 Mon … 7 Sun), `payout_min`, `payout_hold_days`, `payout_details_hold_hours`.
-6. `bash sync-app.sh`, rebuild/reload the app. Sellers: Shop tab → Money → "How we pay you" and "Earnings and payouts" (with Export).
+6. `bash sync-app.sh`, rebuild/reload the app. Sellers: Shop tab → Money → "Payout details" and "Earnings and payouts" (with Export).
 Transfers need a funded Paystack balance and, for live mode, Transfers enabled on the account.
 Update 9b: run `supabase/migrations/016_payout_notices.sql` too. Sellers now get a push + email (and SMS once live) when a payout is sent, and when a payout is reversed by Paystack the payout goes back to "Failed" on the admin page, the seller is told to check their details, and their money is theirs again.
+
+## Update 11: SMS through mNotify
+SMS (login codes, order updates, payout notices) is sent through mNotify by default. Email stays on Brevo.
+1. `supabase secrets set MNOTIFY_API_KEY=<key from the mNotify dashboard>` and `supabase secrets set SMS_SENDER_ID=EBENOBA` (the sender ID exactly as approved).
+2. Redeploy: `supabase functions deploy send-notifications --no-verify-jwt` and `supabase functions deploy send-sms-hook --no-verify-jwt`.
+3. To go back to Brevo SMS: `supabase secrets set SMS_PROVIDER=brevo`.
+
+## Update 12: the website store (same shop as the app)
+The website (Next.js, in `web/`) now has the full buyer store: home, search and categories, product pages (search-engine friendly), cart, checkout with Paystack, orders and tracking, wishlist, account and sign-in. It uses the same Supabase project as the app, so accounts, orders, wishlist and addresses are the same on both. The cart is now stored in the database for signed-in people and follows them between phone and website.
+1. **Delete `web/app/page.tsx`** (the old redirect). The new home page is `web/app/(store)/page.tsx`; keeping both stops the build.
+2. Run `supabase/migrations/017_synced_cart.sql`.
+3. Vercel → project → Settings → Environment Variables: add `NEXT_PUBLIC_SITE_URL` (the site address, no trailing slash). Redeploy.
+4. `supabase secrets set WEB_ORIGINS=https://your-site-address` (comma-separate several), then `supabase functions deploy checkout`. This lets Paystack send buyers back to their order page.
+5. Supabase → Authentication → URL Configuration: set Site URL to the website address and add `https://your-site-address/**` to Redirect URLs (needed for Google sign-in on the website).
+6. App: copy `src/state/cart.tsx`, run `bash sync-app.sh`, rebuild/reload. Guest carts on the phone are moved over automatically.
+Staff: admins and riders still use `/login`; `/admin` and `/rider` are unchanged.
+
+---
+## Update 13: Seller centre on the website
+
+Sellers can now run the shop from a computer at `/seller` (same data as the app, so both stay in step):
+Overview (sales chart, to-do tiles, money), Products (list, search, filters, add/edit with all rules of the app),
+Smart Add (pictures to drafted listing, then checked and published), Orders (pack, ship-ready, cancel, returns approve/reject, live updates),
+Earnings and payouts (balances, sales and payout history, CSV download), Payout details (mobile money or bank) and Shop profile.
+Buyers who open `/seller` see the "Sell on Ebenoba GH" application form.
+
+Install: unzip over the project, then run `cd web && npm run build` once to check. Push to GitHub; Vercel redeploys.
+No new SQL and no new functions. Nothing else changes.
+Pictures: "Upload a clear photo" or "Take a clear picture" (camera on phones and laptops).
+
+### Update 13b: Duplicate product and spreadsheet upload (web seller centre)
+- **Duplicate**: on Products (button on each product) or inside an edit page. Opens a new, unsaved product filled from the old one (same pictures, options, details). Stock is left empty on purpose. Nothing exists until Publish is pressed.
+- **Upload a spreadsheet** (`/seller/bulk`): template download, list of categories and brands, up to 200 products per file, every row checked before anything is saved, products arrive as Hidden drafts, failed rows are rolled back and reported. No SQL or function changes.
+
+---
+## Update 14: 48-hour delivery, rider limits, packed size, banner, terms
+Run `supabase/migrations/018_delivery_rules.sql` in the SQL editor, then `supabase functions deploy checkout`.
+- Same-day delivery is switched off. A "48 hours" speed (1 to 2 days, price multiplier 1.3 as a placeholder) replaces it. Set the real multiplier in Admin > Delivery.
+- Ebenoba Rider is unavailable when the order is over 15 kg, an item is larger than 55 x 45 x 45 cm (turned any way), or the items together are too bulky. It stays in the list, greyed out; tapping it explains why. The server refuses it too, so it cannot be forced.
+- The limits are in Admin > Settings: rider_max_weight_kg, rider_max_length_cm, rider_max_width_cm, rider_max_height_cm.
+- Products now have a packed size (length, width, height in cm) in the app, the website and the spreadsheet upload. It is required to go Live. Products without a size are judged by weight only.
+- Website: new home banner text with "T&Cs apply" linking to the new /terms page (draft, needs legal review).
+- Rebuild the app for the new fields (`bash sync-app.sh`, then a new EAS build or OTA update).

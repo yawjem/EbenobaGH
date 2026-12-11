@@ -16,7 +16,7 @@ import { countryName } from '../src/lib/countries';
 import { column } from '../src/lib/responsive';
 import { Skeleton } from '../src/components/Skeleton';
 
-type Opt = { method: string; method_label: string; kind: string; speed: string; speed_label: string; fee: number; min_days: number; max_days: number };
+type Opt = { method: string; method_label: string; kind: string; speed: string; speed_label: string; fee: number; min_days: number; max_days: number; available?: boolean; reason?: string | null };
 const METHOD_HINT: Record<string, string> = {
   ebenoba_rider: 'Ebenoba riders. A delivery code confirms the hand-over.',
   shaq_express: 'Fast courier service within Ghana.',
@@ -53,7 +53,7 @@ export default function Checkout() {
       if (!live) return;
       const list: Opt[] = error ? [] : ((data as any[]) ?? []).map((o) => ({ ...o, fee: Number(o.fee) }));
       setOpts(list);
-      setMethod((m) => (m && list.some((o) => o.method === m) ? m : list[0]?.method ?? null));
+      setMethod((m) => (m && list.some((o) => o.method === m && o.available !== false) ? m : (list.find((o) => o.available !== false) ?? null)?.method ?? null));
     });
     return () => { live = false; };
   }, [addrId, cartKey, session?.user.id]);
@@ -150,14 +150,15 @@ export default function Checkout() {
       {opts !== null && !methods.length && (
         <Text style={{ color: colors.muted, marginTop: 8 }}>{addrId ? 'This order cannot be delivered to that address yet. Try another address or country.' : 'Choose an address to see delivery options.'}</Text>)}
       {methods.map((m) => {
-        const on = method === m.method; const cheapest = Math.min(...(opts ?? []).filter((o) => o.method === m.method).map((o) => o.fee));
+        const blocked = m.available === false;
+        const on = !blocked && method === m.method; const cheapest = Math.min(...(opts ?? []).filter((o) => o.method === m.method).map((o) => o.fee));
         return (
-          <Pressable key={m.method} onPress={() => setMethod(m.method)} style={{ marginTop: 8, padding: 12, borderRadius: radius.md, borderWidth: 1.5, borderColor: on ? colors.teal : colors.border, backgroundColor: on ? colors.tealSoft : '#fff', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Pressable key={m.method} onPress={() => (blocked ? Alert.alert('Delivery method unavailable', m.reason ?? 'This delivery method is unavailable for your order.', undefined, 'warn') : setMethod(m.method))} accessibilityState={{ disabled: blocked }} style={{ opacity: blocked ? 0.45 : 1, marginTop: 8, padding: 12, borderRadius: radius.md, borderWidth: 1.5, borderColor: on ? colors.teal : colors.border, backgroundColor: on ? colors.tealSoft : '#fff', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Ionicons name={m.kind === 'international' ? 'airplane-outline' : 'bicycle-outline'} size={22} color={colors.teal} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '800', color: colors.text }}>{m.method_label}</Text>
               <Text style={{ color: colors.muted, fontSize: 12 }}>{METHOD_HINT[m.method] ?? ''}</Text></View>
-            <Text style={{ color: colors.tealText, fontWeight: '700', fontSize: 12 }}>from {ghs(cheapest)}</Text>
+            <Text style={{ color: colors.tealText, fontWeight: '700', fontSize: 12 }}>{blocked ? 'Unavailable' : `from ${ghs(cheapest)}`}</Text>
           </Pressable>);
       })}
 

@@ -13,17 +13,18 @@ const MAX_VIEWS = 4;
 const SALE_LENGTHS: [string, number | null][] = [['No end date', null], ['3 days', 3], ['7 days', 7], ['14 days', 14], ['30 days', 30]];
 const withPreview = (blob: Blob, prev?: Img | null): Img => ({ id: prev?.id, url: URL.createObjectURL(blob), blob });
 
-export default function ProductForm({ productId }: { productId?: string }) {
+export default function ProductForm({ productId, cloneFrom }: { productId?: string; cloneFrom?: string }) {
   const id = productId;
   const router = useRouter();
   const { shop } = useMyShop();
-  const [ready, setReady] = useState(!id);
+  const [ready, setReady] = useState(!id && !cloneFrom);
+  const [cloned, setCloned] = useState(false);
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
   const [cats, setCats] = useState<any[]>([]); const [brands, setBrands] = useState<any[]>([]);
   const [removedImgs, setRemovedImgs] = useState<string[]>([]); const [removedVariants, setRemovedVariants] = useState<string[]>([]);
   const [origStatus, setOrigStatus] = useState<string | undefined>();
   const [boxImg, setBoxImg] = useState<Img | null>(null); const [useImg, setUseImg] = useState<Img | null>(null);
-  const [f, setF] = useState({ title: '', description: '', weight: '0.5', price: '', sale_price: '', sale_days: undefined as number | null | undefined, category_id: '' as string, brand_id: '' as string, status: 'active', is_returnable: true });
+  const [f, setF] = useState({ title: '', description: '', weight: '0.5', length: '', width: '', height: '', price: '', sale_price: '', sale_days: undefined as number | null | undefined, category_id: '' as string, brand_id: '' as string, status: 'active', is_returnable: true });
   const [imgs, setImgs] = useState<Img[]>([]);
   const [variants, setVariants] = useState<Variant[]>([{ label: 'Default', stock: '1', price: '' }]);
   const [specs, setSpecs] = useState<Spec[]>([]);
@@ -51,13 +52,33 @@ export default function ProductForm({ productId }: { productId?: string }) {
     supabase.from('brands').select('id,name').order('name').then(({ data }) => setBrands(data ?? []));
   }, []);
 
+  // "Duplicate": opens a NEW product pre-filled from an existing one. Nothing is saved until Publish / Save is pressed.
+  useEffect(() => {
+    if (id || !cloneFrom || !shop) return;
+    (async () => {
+      const { data } = await supabase.from('products').select('*, product_media(id,url,position,slot), product_variants(label,price_override,is_active)').eq('id', cloneFrom).eq('shop_id', shop.id).maybeSingle();
+      if (!data) { router.replace('/seller/products'); return; }
+      setF({ title: data.title, description: data.description ?? '', weight: String(data.weight_kg ?? 0.5), length: data.length_cm != null ? String(data.length_cm) : '', width: data.width_cm != null ? String(data.width_cm) : '', height: data.height_cm != null ? String(data.height_cm) : '', price: String(data.price), sale_price: '', sale_days: undefined,
+        category_id: data.category_id ?? '', brand_id: data.brand_id ?? '', status: 'active', is_returnable: data.is_returnable });
+      const media = [...data.product_media].sort((a: any, b: any) => a.position - b.position);
+      const one = (slot: string) => { const m = media.find((x: any) => x.slot === slot); return m ? { url: m.url } : null; };   // same picture files, new rows
+      setBoxImg(one('box')); setUseImg(one('in_use'));
+      setImgs(media.filter((m: any) => m.slot === 'view').slice(0, MAX_VIEWS).map((m: any) => ({ url: m.url })));
+      // options are copied, but stock is left empty on purpose: it has to be typed in for the new product
+      const vs = data.product_variants.filter((v: any) => v.is_active).map((v: any) => ({ label: v.label, stock: '', price: v.price_override != null ? String(v.price_override) : '' }));
+      setVariants(vs.length ? vs : [{ label: 'Default', stock: '', price: '' }]);
+      setSpecs(Object.entries(data.specs ?? {}).map(([name, value]) => ({ name, value: String(value) })));
+      setCloned(true); setReady(true);
+    })();
+  }, [id, cloneFrom, shop?.id]);
+
   useEffect(() => {
     if (!id || !shop) return;
     (async () => {
       const { data } = await supabase.from('products').select('*, product_media(id,url,position,is_primary,slot), product_variants(id,label,stock_qty,price_override,is_active)').eq('id', id).eq('shop_id', shop.id).maybeSingle();
       if (!data) { router.replace('/seller/products'); return; }
       setOrigStatus(data.status);
-      setF({ title: data.title, description: data.description ?? '', weight: String(data.weight_kg ?? 0.5), price: String(data.price), sale_price: data.sale_price ? String(data.sale_price) : '', sale_days: undefined,
+      setF({ title: data.title, description: data.description ?? '', weight: String(data.weight_kg ?? 0.5), length: data.length_cm != null ? String(data.length_cm) : '', width: data.width_cm != null ? String(data.width_cm) : '', height: data.height_cm != null ? String(data.height_cm) : '', price: String(data.price), sale_price: data.sale_price ? String(data.sale_price) : '', sale_days: undefined,
         category_id: data.category_id ?? '', brand_id: data.brand_id ?? '', status: data.status, is_returnable: data.is_returnable });
       const media = [...data.product_media].sort((a: any, b: any) => a.position - b.position);
       const one = (slot: string) => { const m = media.find((x: any) => x.slot === slot); return m ? { id: m.id, url: m.url } : null; };
@@ -90,6 +111,10 @@ export default function ProductForm({ productId }: { productId?: string }) {
     }
     const weight = num(f.weight);
     if (!(weight > 0 && weight <= 1000)) return setErr('Enter the weight in kg. It is used to price international delivery. A phone is about 0.3, a blender about 3.');
+    const dimVals = [f.length, f.width, f.height].map((x) => (x.trim() === '' ? null : num(x)));
+    if (dimVals.some((x) => x !== null && !(x > 0 && x <= 1000))) return setErr('Check the packed size. Each side is a number in cm, between 0 and 1000.');
+    if (dimVals.some((x) => x === null) && dimVals.some((x) => x !== null)) return setErr('Fill in all three sides of the packed size (length, width, height), or leave all three empty.');
+    if (f.status === 'active' && dimVals.some((x) => x === null)) return setErr('Enter the packed size (length, width and height in cm). It decides which delivery methods the customer can choose.');
     if (f.status === 'active' && (!boxImg || !useImg)) return setErr('Two pictures are required: one of the product in its box and one out of the box or in use. Or set the product to Hidden for now.');
 
     setBusy(true);
@@ -99,7 +124,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
         title: f.title.trim(), description: f.description.trim() || null, price, category_id: f.category_id || null, brand_id: f.brand_id || null,
         // going Live is the LAST step (after the pictures are saved), so the database can check the two required photos exist
         status: f.status === 'active' && origStatus !== 'active' ? (origStatus ?? 'draft') : f.status,
-        is_returnable: f.is_returnable, weight_kg: weight,
+        is_returnable: f.is_returnable, weight_kg: weight, length_cm: dimVals[0], width_cm: dimVals[1], height_cm: dimVals[2],
         specs: Object.fromEntries(specs.filter((x) => x.name.trim() && x.value.trim()).map((x) => [x.name.trim(), x.value.trim()])),
         sale_price: sale,
       };
@@ -153,6 +178,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
   if (strict && f.description.trim().length < 10) need.push('Description');
   if (strict && !f.category_id) need.push('Category');
   if (!(num(f.weight) > 0 && num(f.weight) <= 1000)) need.push('Weight');
+  if ([f.length, f.width, f.height].some((x) => !(num(x) > 0 && num(x) <= 1000))) need.push('Packed size');
   if (!(num(f.price) > 0)) need.push('Price');
   if (!live.length || live.some((v) => v.stock.trim() === '' || !Number.isInteger(num(v.stock)) || num(v.stock) < 0)) need.push('Stock for each option');
   if (!boxImg || !useImg) need.push('Two pictures');
@@ -171,7 +197,8 @@ export default function ProductForm({ productId }: { productId?: string }) {
 
   return (
     <div style={{ maxWidth: 780 }}>
-      <h1>{id ? 'Edit product' : 'Add product'}</h1>
+      <h1>{id ? 'Edit product' : cloned ? 'Duplicate product' : 'Add product'}</h1>
+      {cloned && <div className="st-note gold"><b>This is a copy.</b> Nothing is saved yet. Change the name and details, type in the stock for each option, then press Publish.</div>}
       {smart && (
         <div className="st-note gold">
           <b>✨ Smart Add drafted this from the pictures</b>
@@ -205,6 +232,13 @@ export default function ProductForm({ productId }: { productId?: string }) {
           <select className={`st-input ${flag('Category')}`} value={f.category_id} onChange={(e) => { touch('category'); setF({ ...f, category_id: e.target.value }); }}>
             <option value="">Choose a category</option>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
       </div>
+      <label className="sc-lab">Packed size in cm (length × width × height)</label>
+      <div className="st-row3">
+        <input className={`st-input ${flag('Packed size')}`} inputMode="decimal" placeholder="Length" aria-label="Length in cm" value={f.length} onChange={(e) => setF({ ...f, length: e.target.value })} />
+        <input className={`st-input ${flag('Packed size')}`} inputMode="decimal" placeholder="Width" aria-label="Width in cm" value={f.width} onChange={(e) => setF({ ...f, width: e.target.value })} />
+        <input className={`st-input ${flag('Packed size')}`} inputMode="decimal" placeholder="Height" aria-label="Height in cm" value={f.height} onChange={(e) => setF({ ...f, height: e.target.value })} />
+      </div>
+      <small className="muted">The size of the product in its packaging. Ebenoba Rider is only offered for items that fit in a 55 × 45 × 45 cm box and weigh little enough for a rider. Larger items go by courier.</small>
       {brands.length > 0 && <><label className="sc-lab">Brand (optional) <Tag k="brand" /></label>
         <select className="st-input" value={f.brand_id} onChange={(e) => setF({ ...f, brand_id: e.target.value })}><option value="">No brand</option>{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
         <small className="muted">Brand missing? Ask Ebenoba GH to add it.</small></>}
@@ -250,6 +284,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
       <div className="sc-actions" style={{ marginTop: 14 }}>
         <button className="btn" disabled={busy || blocked} onClick={save}>{busy ? 'Saving…' : id ? 'Save changes' : f.status === 'active' ? 'Publish product' : 'Save as hidden'}</button>
         <button className="btn ghost" disabled={busy} onClick={() => router.push('/seller/products')}>Cancel</button>
+        {id && <button className="btn soft" disabled={busy} onClick={() => router.push(`/seller/products/new?clone=${id}`)}>Duplicate</button>}
       </div>
     </div>
   );

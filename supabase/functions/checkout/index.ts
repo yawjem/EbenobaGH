@@ -16,6 +16,7 @@ const FRIENDLY: Record<string, [number, string]> = {
   variant_not_found: [409, 'An item in your cart is no longer available. Please refresh your cart.'],
   no_delivery_rate: [422, 'Delivery is not available to that region yet.'],
   delivery_required: [400, 'Please choose a delivery method and delivery time.'],
+  rider_unavailable: [422, 'This delivery method is unavailable for your order. Please choose another delivery method.'],
   delivery_unavailable: [422, 'That delivery option is not available for this order. Please pick another one.'],
 };
 

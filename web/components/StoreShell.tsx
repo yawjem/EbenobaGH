@@ -12,8 +12,8 @@ export function StoreShell({ cats, children }: { cats: { id: string; name: strin
       <main className="st-main">{children}</main>
       <footer className="st-footer"><div className="st-footer-in">
         <div><b>Ebenoba GH</b><p>Shop from trusted sellers across Ghana. Pay with mobile money or card. Delivered to your door.</p></div>
-        <div><b>Help</b><Link href="/orders">Track an order</Link><Link href="/account">My account</Link></div>
-        <div><b>Sell with us</b><Link href="/seller">Seller centre</Link></div>
+        <div><b>Help</b><Link href="/orders">Track an order</Link><Link href="/account">My account</Link><Link href="/terms">Terms and conditions</Link></div>
+        <div><b>Sell on Ebenoba GH</b><Link href="/seller">Seller centre</Link></div>
         <p className="st-copy">© {new Date().getFullYear()} Ebenoba GH</p>
       </div></footer>
       <ConsentBanner />

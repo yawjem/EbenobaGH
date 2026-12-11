@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { Badge, PACKAGE_STATUSES, PageHeader, STATUS_LABEL, dt, money } from '@/lib/ui';
 
 const METHOD_NAME: Record<string, string> = { ebenoba_rider: 'Ebenoba Rider', shaq_express: 'Shaq Express', seamless: 'Seamless Courier Service', fedex: 'FedEx International' };
-const SPEED_NAME: Record<string, string> = { same_day: 'Same day', three_days: '3 days', one_week: '1 week', two_weeks: '2 weeks' };
+const SPEED_NAME: Record<string, string> = { same_day: 'Same day', '48_hours': '48 hours', three_days: '3 days', one_week: '1 week', two_weeks: '2 weeks' };
 type Draft = { status: string; rider_id: string; delivery_method: string; courier_name: string; tracking_number: string; eta_from: string; eta_to: string };
 
 export default function OrderDetail() {

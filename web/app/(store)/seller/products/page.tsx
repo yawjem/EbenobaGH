@@ -17,7 +17,7 @@ export default function Products() {
   const shown = (rows ?? []).filter((p) => (st === 'all' || p.status === st) && p.title.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <div>
-      <div className="sc-head"><h1>Products</h1><div className="sc-actions"><Link href="/seller/smart-add" className="btn">✨ Smart Add</Link><Link href="/seller/products/new" className="btn soft">Add by hand</Link></div></div>
+      <div className="sc-head"><h1>Products</h1><div className="sc-actions"><Link href="/seller/smart-add" className="btn">✨ Smart Add</Link><Link href="/seller/products/new" className="btn soft">Add by hand</Link><Link href="/seller/bulk" className="btn ghost">Upload a spreadsheet</Link></div></div>
       <div className="st-filters">
         <input className="st-input" style={{ maxWidth: 280 }} placeholder="Search your products" value={q} onChange={(e) => setQ(e.target.value)} />
         {[['all', 'All'], ['active', 'Live'], ['draft', 'Hidden'], ['archived', 'Archived']].map(([k, n]) => <button key={k} className={`st-chip ${st === k ? 'on' : ''}`} style={{ border: 0, cursor: 'pointer' }} onClick={() => setSt(k)}>{n}</button>)}
@@ -28,13 +28,13 @@ export default function Products() {
             const m = [...(p.product_media ?? [])].sort((a: any, b: any) => Number(b.is_primary) - Number(a.is_primary) || a.position - b.position)[0];
             const stock = (p.product_variants ?? []).filter((v: any) => v.is_active).reduce((n: number, v: any) => n + v.stock_qty, 0);
             return (
-              <Link key={p.id} href={`/seller/products/${p.id}`} className="sc-item">
+              <div key={p.id} className="sc-itemwrap"><Link href={`/seller/products/${p.id}`} className="sc-item">
                 {m ? <img src={m.url} alt="" /> : <span className="sc-noimg">No picture</span>}
                 <div className="sc-item-main"><div className="sc-item-title">{p.title}</div>
                   <div><b style={{ color: 'var(--primary)' }}>{ghs(p.sale_price ?? p.price)}</b>{p.sale_price ? <span className="st-was"> {ghs(p.price)}</span> : null}</div>
                   <div className="sc-tags"><span className={`badge ${p.status === 'active' ? 'ok' : 'warn'}`}>{p.status === 'active' ? 'Live' : p.status === 'draft' ? 'Hidden' : 'Archived'}</span>
                     <span className={`badge ${stock === 0 ? 'brand' : stock <= 3 && p.status === 'active' ? 'warn' : 'navy'}`}>{stock === 0 ? 'Out of stock' : `${stock} in stock`}</span></div></div>
-              </Link>);
+              </Link><Link href={`/seller/products/new?clone=${p.id}`} className="sc-dup" title="Make a copy of this product">Duplicate</Link></div>);
           })}
         </div>)}
     </div>

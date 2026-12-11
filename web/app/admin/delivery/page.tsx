@@ -56,7 +56,7 @@ export default function Delivery() {
       <PageHeader title="Delivery options" sub="What customers can choose at checkout, and how each choice changes the price." />
       {msg && <div className={`notice ${msg.ok ? 'ok' : 'err'}`}>{msg.text}</div>}
       <p className="muted small" style={{ marginBottom: 18 }}>
-        Price = base fee × method factor × speed multiplier. A multiplier above 1 makes a choice cost more (e.g. same day), below 1 makes it cheaper (e.g. 2 weeks).
+        Price = base fee × method factor × speed multiplier. A multiplier above 1 makes a choice cost more (e.g. 48 hours), below 1 makes it cheaper (e.g. 2 weeks).
         Ghana base fees are set under Settings → Delivery fees.
       </p>
 

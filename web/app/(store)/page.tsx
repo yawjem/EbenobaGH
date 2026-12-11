@@ -23,7 +23,7 @@ export default async function Home() {
       {banners.length > 0 ? (
         <div className="st-hero">{banners.map((b: any) => <Link key={b.id} href={`/campaign/${b.id}`}><img src={b.banner_url} alt={b.name} /></Link>)}</div>
       ) : (
-        <div className="st-hero-fallback"><h1>Shop Ghana, delivered.</h1><p>Trusted sellers, mobile money and card payments, and delivery to your door.</p></div>
+        <div className="st-hero-fallback"><h1>Enjoy 48-hour deliveries on your favourite brands, no need to wait!</h1><p className="st-fine"><Link href="/terms">T&amp;Cs apply</Link></p></div>
       )}
 
       {(cats.data ?? []).length > 0 && (<>
