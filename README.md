@@ -219,3 +219,11 @@ What it does, in plain words:
 - **Admin pages at scale.** Shop balances and rider statistics are now computed in the database, so they stay correct beyond 1,000 rows.
 
 Not included yet: photos in reviews, notifying sellers of new reviews. Search now matches product titles and keywords (not full descriptions). Hub travel days, holidays and the 48-hour price multiplier remain placeholders to confirm.
+
+## Update 16b: final inspection fixes
+Run `supabase/migrations/021_fk_indexes.sql` in the SQL editor (extra indexes, safe to run). The app now shows "Product not available" / "Order not found" instead of loading forever when an item was removed. Push the web changes and run `bash sync-app.sh`.
+
+## Update 17: "You seem to be offline" screen
+When the internet is missing or too weak to reach the server, the app and the website show a full-screen "You seem to be offline" message with a **Try again** button. The connection is re-checked automatically (every 4 seconds while offline), and as soon as it is back the current screen reloads by itself. Push the web changes, run `bash sync-app.sh` and make a new app build (no database changes).
+
+Update 17 also adds an illustration to the offline screen (`web/public/offline.svg`, `app-src/assets/offline.png`): the cart tipped over with its E on the ground.

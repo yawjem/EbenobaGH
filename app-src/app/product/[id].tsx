@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../../src/lib/supabase';
 import { colors, radius } from '../../src/lib/theme';
 import { ghs } from '../../src/lib/format';
-import { Button, Section } from '../../src/components/ui';
+import { Button, Empty, Section } from '../../src/components/ui';
 import { ProductCard } from '../../src/components/ProductCard';
 import { useCart } from '../../src/state/cart';
 import { useAuth } from '../../src/state/auth';
@@ -31,6 +31,7 @@ export default function ProductPage() {
   const [wished, setWished] = useState(false);
   const { gallery: W } = useResponsive();
   const [page, setPage] = useState(0);
+  const [missing, setMissing] = useState(false);
   const openedAt = useRef(Date.now());
 
   useEffect(() => {
@@ -41,6 +42,7 @@ export default function ProductPage() {
         supabase.from('product_variants').select('*').eq('product_id', id).eq('is_active', true),
         supabase.rpc('related_products', { p_product: id, p_limit: 10 }),
       ]);
+      if (!f.data) { setMissing(true); return; }
       setP(f.data); setMedia(m.data ?? []); setVariants(v.data ?? []); setRelated((r.data as any) ?? []);
       const first = (v.data ?? []).find((x: any) => x.stock_qty > 0) ?? (v.data ?? [])[0];
       setSel(first?.id ?? null);
@@ -60,6 +62,7 @@ export default function ProductPage() {
     };
   }, [id, p?.category_id]);
 
+  if (missing) return <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center' }}><Empty title="Product not available" text="This product was removed or is no longer on sale." /><View style={{ padding: 16 }}><Button title="Back to shopping" onPress={() => router.replace('/')} /></View></View>;
   if (!p) return <ProductPageSkeleton size={W} />;
 
   const gallery = media.length ? media : [{ id: 'x', url: p.image_url, slot: 'view' }];

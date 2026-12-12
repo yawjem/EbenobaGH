@@ -8,6 +8,7 @@ import { CartProvider } from '../src/state/cart';
 import { loadTrackingState, setConsent } from '../src/lib/tracking';
 import { Button } from '../src/components/ui';
 import { DialogHost } from '../src/components/Dialog';
+import { OfflineGate } from '../src/components/OfflineGate';
 import { OrderWatcher } from '../src/components/OrderWatcher';
 import { fonts } from '../src/components/Text';
 import { useFonts } from 'expo-font';
@@ -64,6 +65,7 @@ export default function RootLayout() {
           <Stack.Screen name="seller/statement" options={{ title: 'Earnings' }} />
           <Stack.Screen name="seller/orders" options={{ title: 'Shop orders' }} />
         </Stack>
+        <OfflineGate />
 
         <Modal visible={askConsent} transparent animationType="fade">
           <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>

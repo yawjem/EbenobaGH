@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="The Ebenoba cart tipped over with its E lying on the ground">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E10613"/><stop offset="1" stop-color="#7A0010"/></linearGradient>
+    <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D4000F"/><stop offset="1" stop-color="#8B0014"/></linearGradient>
+  </defs>
+  <!-- ground and shadows -->
+  <ellipse cx="300" cy="352" rx="250" ry="14" fill="#000" opacity=".08"/>
+  <path d="M40 346 H560" stroke="#C9C2C3" stroke-width="3" stroke-linecap="round"/>
+  <!-- tipped cart, lying on its side (wheels towards the right) -->
+  <g transform="translate(300 125) rotate(90) scale(0.8)">
+    <path d="M-14 8 H40 L62 28" fill="none" stroke="url(#g)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M40 8 L270 8 L232 172 L84 172 Z" fill="url(#g)" stroke="url(#g)" stroke-width="12" stroke-linejoin="round"/>
+    <path d="M66 36 H252 M76 72 H244 M86 108 H236 M96 144 H226" stroke="#fff" stroke-opacity=".28" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="112" cy="206" r="22" fill="url(#g2)"/><circle cx="204" cy="206" r="22" fill="url(#g2)"/>
+    <circle cx="112" cy="206" r="8" fill="#fff" opacity=".35"/><circle cx="204" cy="206" r="8" fill="#fff" opacity=".35"/>
+  </g>
+  <!-- the E that fell out of the cart -->
+  <g transform="translate(400 346) rotate(-24) skewX(-8)">
+    <path d="M0 0 V-120 H110 V-98 H26 V-70 H98 V-50 H26 V-22 H112 V0 Z" fill="url(#g)" stroke="url(#g)" stroke-width="10" stroke-linejoin="round"/>
+  </g>
+  <!-- bounce marks and dust -->
+  <path d="M318 246 q10 -22 32 -28 M372 262 q6 -18 20 -26 M505 300 q14 4 22 16" fill="none" stroke="#C9C2C3" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="470" cy="336" r="6" fill="#DDD6D7"/><circle cx="492" cy="328" r="4" fill="#DDD6D7"/><circle cx="508" cy="338" r="5" fill="#DDD6D7"/>
+  <!-- no-signal icon -->
+  <g transform="translate(470 80)" fill="none" stroke="#9A9293" stroke-width="9" stroke-linecap="round">
+    <path d="M-44 -4 a62 62 0 0 1 88 0"/><path d="M-28 16 a38 38 0 0 1 56 0"/><circle cx="0" cy="38" r="4" fill="#9A9293"/>
+    <path d="M-46 -34 L46 58" stroke="#B0000F" stroke-width="10"/>
+  </g>
+</svg>

@@ -9,6 +9,7 @@ import { dateTime, ghs, STATUS_LABEL, STATUS_TEXT, STATUS_TINT, TIMELINE } from 
 import { useCart } from '../../src/state/cart';
 import { column } from '../../src/lib/responsive';
 import { ReviewForm } from '../../src/components/Reviews';
+import { Empty } from '../../src/components/ui';
 import { OrderSkeleton } from '../../src/components/Skeleton';
 
 // Tracking page: one order, one card per package ("Package 1 of 2"), each with its own live status.
@@ -20,6 +21,7 @@ export default function OrderDetail() {
   const [pins, setPins] = useState<Record<string, string>>({});
   const [toReview, setToReview] = useState<Record<string, any>>({});   // order_item_id -> delivered item still waiting for a review
   const [rating, setRating] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
   const loadReviewable = async () => { const { data } = await supabase.rpc('my_reviewable_items'); setToReview(Object.fromEntries(((data as any[]) ?? []).map((x) => [x.order_item_id, x]))); };
 
   const load = async () => {
@@ -27,6 +29,7 @@ export default function OrderDetail() {
       supabase.from('orders').select('*').eq('id', id).single(),
       supabase.from('packages').select('*, shops(name), order_items(*), package_status_history(status,created_at)').eq('order_id', id).order('package_index'),
     ]);
+    if (!o.data) { setMissing(true); return; }
     setOrder(o.data); setPkgs(p.data ?? []); loadReviewable();
     // Delivery codes: only the buyer can read these (the rider cannot).
     const ids = (p.data ?? []).map((x: any) => x.id);
@@ -43,7 +46,7 @@ export default function OrderDetail() {
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'packages', filter: `order_id=eq.${id}` }, load)
       .subscribe();
     // Safety net while waiting for payment (e.g. realtime blip): re-check every 5 seconds.
-    const t = setInterval(() => { if (order?.status === 'awaiting_payment' || !order) load(); }, 5000);
+    const t = setInterval(() => { if (order?.status === 'awaiting_payment') load(); }, 5000);
     return () => { supabase.removeChannel(ch); clearInterval(t); };
   }, [id, order?.status]);
 
@@ -52,6 +55,7 @@ export default function OrderDetail() {
     if (order?.status === 'paid') pkgs.forEach((p) => (p.order_items ?? []).forEach((it: any) => cart.remove(it.variant_id)));
   }, [order?.status, pkgs.length]);
 
+  if (missing) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.bg }}><Empty title="Order not found" text="This order does not exist or belongs to another account." /></View>;
   if (!order) return <OrderSkeleton />;
 
   return (
