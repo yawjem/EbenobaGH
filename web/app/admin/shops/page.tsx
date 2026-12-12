@@ -16,7 +16,7 @@ export default function Shops() {
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
-    const { data } = await supabase.from('shops').select('*, owner:profiles!owner_id(full_name,email,phone)').order('created_at', { ascending: false });
+    const { data } = await supabase.from('shops').select('*, owner:profiles!owner_id(full_name,email,phone)').order('created_at', { ascending: false }).limit(500);
     setShops(data ?? []);
   };
   useEffect(() => { load(); }, []);

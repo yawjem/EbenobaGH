@@ -7,7 +7,7 @@ import { ShopProvider, useMyShop } from '@/lib/seller';
 import Apply from '@/components/seller/Apply';
 
 const NAV: [string, string][] = [
-  ['/seller', 'Overview'], ['/seller/products', 'Products'], ['/seller/orders', 'Orders'],
+  ['/seller', 'Overview'], ['/seller/products', 'Products'], ['/seller/orders', 'Orders'], ['/seller/reviews', 'Reviews'],
   ['/seller/earnings', 'Earnings'], ['/seller/payout-details', 'Payout details'], ['/seller/profile', 'Shop profile'],
 ];
 

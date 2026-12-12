@@ -205,3 +205,17 @@ Run `supabase/migrations/019_route_delivery_times.sql` after 018, then push to G
 - Checkout shows dates ("Arrives Sat 12 Dec - Mon 14 Dec"). Sundays and holidays are skipped; orders after the cut-off hour (default 2 pm) start the next working day.
 - Admin > Delivery: days to the hub per region, holidays. Admin > Settings: hub_handling_min_days, hub_handling_max_days, order_cutoff_hour.
 - The day figures are placeholders until checked against real courier times.
+
+## Update 16: reviews, delivery date on product pages, fast browsing for 10,000+ products
+
+**Run first (Supabase SQL editor, after 019):** `supabase/migrations/020_reviews_estimates_scale.sql` (whole file).
+
+**Then:** push the `web/` changes to GitHub (Vercel redeploys), run `bash sync-app.sh` and make a new app build.
+
+What it does, in plain words:
+- **Browsing in pages of 30.** Home ("More to explore"), search and the seller product list load 30 items at a time and fetch the next 30 when the shopper nears the bottom, on the website and in the phone app. A database function (`catalog_page`) keeps each page fast with 20,000+ products (tested: about 3 to 20 milliseconds per page). Price sorting uses the seller's current price (platform campaign discounts are not applied to the sort order).
+- **Estimated delivery date on every product page.** Uses the signed-in customer's default address, or a region/town picked on the page (remembered on that device). Shows the fastest available method, date range and the lowest delivery fee; exact figures are confirmed at checkout.
+- **Reviews.** Only customers who received the item can review it (star rating plus optional comment, editable for 14 days). Names are shortened ("Kofi M."). The product page shows the average, a star breakdown with filters and "Show more". Sellers reply from Seller centre, Reviews. Admin can hide a review from Admin, Reviews. Hidden reviews do not count towards ratings.
+- **Admin pages at scale.** Shop balances and rider statistics are now computed in the database, so they stay correct beyond 1,000 rows.
+
+Not included yet: photos in reviews, notifying sellers of new reviews. Search now matches product titles and keywords (not full descriptions). Hub travel days, holidays and the 48-hour price multiplier remain placeholders to confirm.

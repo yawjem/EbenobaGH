@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Image, ScrollView, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../../src/components/Text';
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,6 +8,7 @@ import { colors, radius } from '../../src/lib/theme';
 import { dateTime, ghs, STATUS_LABEL, STATUS_TEXT, STATUS_TINT, TIMELINE } from '../../src/lib/format';
 import { useCart } from '../../src/state/cart';
 import { column } from '../../src/lib/responsive';
+import { ReviewForm } from '../../src/components/Reviews';
 import { OrderSkeleton } from '../../src/components/Skeleton';
 
 // Tracking page: one order, one card per package ("Package 1 of 2"), each with its own live status.
@@ -17,13 +18,16 @@ export default function OrderDetail() {
   const [order, setOrder] = useState<any>(null);
   const [pkgs, setPkgs] = useState<any[]>([]);
   const [pins, setPins] = useState<Record<string, string>>({});
+  const [toReview, setToReview] = useState<Record<string, any>>({});   // order_item_id -> delivered item still waiting for a review
+  const [rating, setRating] = useState<string | null>(null);
+  const loadReviewable = async () => { const { data } = await supabase.rpc('my_reviewable_items'); setToReview(Object.fromEntries(((data as any[]) ?? []).map((x) => [x.order_item_id, x]))); };
 
   const load = async () => {
     const [o, p] = await Promise.all([
       supabase.from('orders').select('*').eq('id', id).single(),
       supabase.from('packages').select('*, shops(name), order_items(*), package_status_history(status,created_at)').eq('order_id', id).order('package_index'),
     ]);
-    setOrder(o.data); setPkgs(p.data ?? []);
+    setOrder(o.data); setPkgs(p.data ?? []); loadReviewable();
     // Delivery codes: only the buyer can read these (the rider cannot).
     const ids = (p.data ?? []).map((x: any) => x.id);
     if (ids.length) {
@@ -77,10 +81,17 @@ export default function OrderDetail() {
 
             <View style={{ padding: 14 }}>
               {(p.order_items ?? []).map((it: any) => (
-                <View key={it.id} style={{ flexDirection: 'row', gap: 10, marginBottom: 10, alignItems: 'center' }}>
-                  <Image source={{ uri: it.image_url ?? undefined }} style={{ width: 44, height: 44, borderRadius: 6, backgroundColor: colors.sand }} />
-                  <Text style={{ flex: 1 }} numberOfLines={2}>{it.quantity} × {it.title}</Text>
-                  <Text style={{ fontWeight: '700' }}>{ghs(it.line_total)}</Text>
+                <View key={it.id} style={{ marginBottom: 10 }}>
+                  <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                    <Image source={{ uri: it.image_url ?? undefined }} style={{ width: 44, height: 44, borderRadius: 6, backgroundColor: colors.sand }} />
+                    <Text style={{ flex: 1 }} numberOfLines={2}>{it.quantity} × {it.title}</Text>
+                    <Text style={{ fontWeight: '700' }}>{ghs(it.line_total)}</Text>
+                  </View>
+                  {toReview[it.id] && rating !== it.id && (
+                    <Pressable onPress={() => setRating(it.id)} style={{ alignSelf: 'flex-start', marginTop: 6 }}>
+                      <Text style={{ color: colors.primary, fontWeight: '800' }}>★ Rate this item</Text></Pressable>)}
+                  {toReview[it.id] && rating === it.id && (
+                    <ReviewForm item={{ ...toReview[it.id], title: it.title }} onCancel={() => setRating(null)} onDone={() => { setRating(null); loadReviewable(); }} />)}
                 </View>))}
 
               {/* Timeline: teal = done, crimson = where it is now */}

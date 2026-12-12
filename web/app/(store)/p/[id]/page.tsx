@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { serverDb, SITE, FeedProduct } from '@/lib/server';
 import { Grid } from '@/components/ProductCard';
 import { ProductView } from '@/components/ProductView';
+import { Reviews } from '@/components/Reviews';
 import { ghs } from '@/lib/format';
 
 export const revalidate = 60;
@@ -42,6 +43,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
       <ProductView p={p} media={media} variants={variants} />
+      <Reviews productId={p.id} />
       {related.length > 0 && (<><h2 className="st-h2">You may also like</h2><Grid items={related} /></>)}
     </>
   );

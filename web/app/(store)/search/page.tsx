@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { serverDb, FEED_COLS, FeedProduct } from '@/lib/server';
+import { serverDb, catalog } from '@/lib/server';
 import { searchTerm } from '@/lib/format';
 import { Grid } from '@/components/ProductCard';
 import { SearchTracker } from '@/components/SearchTracker';
 
-const PAGE = 24;
+const PAGE = 30; const MAX_PAGE = 100;   // deep pages are never needed: people refine the search instead
 type SP = { q?: string; cat?: string; sort?: string; stock?: string; page?: string };
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }): Promise<Metadata> {
@@ -17,7 +17,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
   const sp = await searchParams;
   const db = serverDb();
   const q = searchTerm(sp.q ?? ''); const sort = ['new', 'low', 'high'].includes(sp.sort ?? '') ? sp.sort! : 'new';
-  const page = Math.max(1, parseInt(sp.page ?? '1', 10) || 1);
+  const page = Math.min(MAX_PAGE, Math.max(1, parseInt(sp.page ?? '1', 10) || 1));
   const cat = /^[0-9a-f-]{36}$/i.test(sp.cat ?? '') ? sp.cat! : null;
   const stock = sp.stock === '1';
 
@@ -25,14 +25,9 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
   const parents = (cats ?? []).filter((c: any) => !c.parent_id);
   const current = (cats ?? []).find((c: any) => c.id === cat);
 
-  let qb = db.from('product_feed').select(FEED_COLS, { count: 'exact' });
-  if (q) qb = qb.or(`title.ilike.%${q}%,description.ilike.%${q}%`);
-  if (cat) qb = qb.in('category_id', [cat, ...(cats ?? []).filter((c: any) => c.parent_id === cat).map((c: any) => c.id)]);
-  if (stock) qb = qb.eq('in_stock', true);
-  qb = sort === 'low' ? qb.order('display_price', { ascending: true }) : sort === 'high' ? qb.order('display_price', { ascending: false }) : qb.order('created_at', { ascending: false });
-  const { data, count } = await qb.range((page - 1) * PAGE, page * PAGE - 1);
-  const items = (data ?? []) as FeedProduct[];
-  const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE));
+  const ids = cat ? [cat, ...(cats ?? []).filter((c: any) => c.parent_id === cat).map((c: any) => c.id)] : null;
+  const { items, total: count } = await catalog({ q: q || null, categories: ids, inStock: stock, sort, limit: PAGE, offset: (page - 1) * PAGE, count: true });
+  const pages = Math.min(MAX_PAGE, Math.max(1, Math.ceil((count ?? 0) / PAGE)));
 
   const href = (o: Partial<SP>) => {
     const p = new URLSearchParams(); const m = { q: sp.q, cat: sp.cat, sort: sp.sort, stock: sp.stock, ...o } as any;

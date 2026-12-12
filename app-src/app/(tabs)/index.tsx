@@ -1,5 +1,5 @@
-import React, { useCallback, useState } from 'react';
-import { FlatList, Image, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import React, { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, Image, Pressable, RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text, TextInput } from '../../src/components/Text';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,7 +14,7 @@ import { useAuth } from '../../src/state/auth';
 import { useResponsive } from '../../src/lib/responsive';
 import { Skeleton, ProductRowSkeleton } from '../../src/components/Skeleton';
 
-const COLS = 'id,title,price,display_price,image_url,in_stock,rating_avg,rating_count';
+const PAGE = 30;
 
 export default function Home() {
   const { session } = useAuth();
@@ -28,6 +28,19 @@ export default function Home() {
   const [q, setQ] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // "More to explore": endless scroll, 30 at a time (newest first)
+  const [moreItems, setMoreItems] = useState<FeedProduct[]>([]); const [moreDone, setMoreDone] = useState(true); const [moreBusy, setMoreBusy] = useState(false);
+  const busyRef = useRef(false);
+  const loadMore = async () => {
+    if (busyRef.current || moreDone || !moreItems.length) return;
+    busyRef.current = true; setMoreBusy(true);
+    const last: any = moreItems[moreItems.length - 1];
+    const { data, error } = await supabase.rpc('catalog_page', { p_limit: PAGE, p_before: last.created_at, p_before_id: last.id });
+    const got = ((data as any)?.items ?? []) as FeedProduct[];
+    if (!error) { setMoreItems((cur) => { const seen = new Set(cur.map((x) => x.id)); return [...cur, ...got.filter((x) => !seen.has(x.id))]; }); if (got.length < PAGE) setMoreDone(true); }
+    busyRef.current = false; setMoreBusy(false);
+  };
+  const { width: screenW } = useWindowDimensions();
 
   const load = async () => {
    try {
@@ -37,17 +50,19 @@ export default function Home() {
     const timeout = new Promise<never>((_, rej) => setTimeout(() => rej(new Error('Timed out: the server did not answer in 15 seconds. Check your internet, and that your Supabase project is not paused.')), 15000));
     const [c, f, n, d, k] = await Promise.race([timeout, Promise.all([
       supabase.from('campaigns').select('id,name,banner_url').eq('is_active', true).lte('starts_at', nowIso).gte('ends_at', nowIso),
-      supabase.from('product_feed').select(COLS).eq('is_featured', true).limit(10),
-      supabase.from('product_feed').select(COLS).order('created_at', { ascending: false }).limit(10),
-      supabase.from('product_feed').select(COLS).limit(60),
+      supabase.rpc('catalog_page', { p_featured: true, p_limit: 10 }),
+      supabase.rpc('catalog_page', { p_limit: 60 }),
+      supabase.rpc('catalog_page', { p_limit: 60 }),
       supabase.from('categories').select('id,name').is('parent_id', null).order('position').limit(12),
     ])]);
     const bad = [c, f, n, d, k].find((r: any) => r.error);
     if (bad) { console.warn('Home load error:', (bad as any).error); setErr((bad as any).error.message); }
     setCampaigns(c.data ?? []); setCats(k.data ?? []);
-    setFeatured((f.data as any) ?? []); setFresh((n.data as any) ?? []);
+    const newest = ((n.data as any)?.items ?? []) as FeedProduct[];
+    setFeatured(((f.data as any)?.items ?? []) as FeedProduct[]); setFresh(newest.slice(0, 10));
+    setMoreItems(newest); setMoreDone(newest.length < 60);
     // "Hot deals" = biggest % off among a recent slice
-    setDeals(((d.data as any[]) ?? []).filter((p) => p.display_price < p.price)
+    setDeals((((d.data as any)?.items ?? []) as any[]).filter((p) => p.display_price < p.price)
       .sort((a, b) => (b.price - b.display_price) / b.price - (a.price - a.display_price) / a.price).slice(0, 10));
     if (session) { const r = await supabase.rpc('recommended_products', { p_limit: 10 }); setRecommended((r.data as any) ?? []); }
     else setRecommended([]);
@@ -57,7 +72,8 @@ export default function Home() {
 
   useFocusEffect(useCallback(() => { load(); }, [session?.user.id]));
 
-  const { card, banner } = useResponsive();
+  const { card, banner, cols } = useResponsive();
+  const cellW = Math.floor((screenW - 16) / Math.max(cols, 2));
   const row = (data: FeedProduct[]) => (
     <FlatList horizontal data={data} keyExtractor={(p) => p.id} showsHorizontalScrollIndicator={false}
       contentContainerStyle={{ paddingHorizontal: 8 }} renderItem={({ item }) => <ProductCard p={item} width={card} />} />
@@ -65,7 +81,7 @@ export default function Home() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={colors.primary} />}>
+      <ScrollView scrollEventThrottle={250} onScroll={(e) => { const m = e.nativeEvent; if (m.contentOffset.y + m.layoutMeasurement.height > m.contentSize.height - 900) loadMore(); }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={colors.primary} />}>
         <View style={{ paddingHorizontal: 12, paddingTop: 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Image source={require('../../assets/icon.png')} style={{ width: 44, height: 44 }} resizeMode="contain" />
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14 }}>
@@ -146,6 +162,13 @@ export default function Home() {
         <Section title="New arrivals" action={<View style={{ backgroundColor: colors.tealSoft, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill }}>
           <Text style={{ color: colors.tealText, fontSize: 12, fontWeight: '700' }}>Just in</Text></View>}>{row(fresh)}</Section>
 
+        {moreItems.length > 0 && (
+          <Section title="More to explore">
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8 }}>
+              {moreItems.map((p) => <ProductCard key={p.id} p={p} width={cellW - 8} />)}
+            </View>
+            {moreBusy && <ActivityIndicator color={colors.primary} style={{ margin: 16 }} />}
+          </Section>)}
         </>)}
 
         {/* Trust strip */}

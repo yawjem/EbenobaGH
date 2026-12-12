@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, View } from 'react-native';
-import { Text } from '../../src/components/Text';
+import { Text, TextInput } from '../../src/components/Text';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../../src/lib/supabase';
@@ -16,19 +16,36 @@ export default function SellerProducts() {
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const PAGE = 40;
+  const [q, setQ] = useState(''); const [done, setDone] = useState(false); const [more, setMore] = useState(false);
+  const fetchPage = useCallback(async (from: number) => {
+    let query = supabase.from('products')
+      .select('id,title,price,sale_price,status,product_media(url,is_primary,position),product_variants(stock_qty,is_active)')
+      .eq('shop_id', shop!.id).order('created_at', { ascending: false }).range(from, from + PAGE - 1);
+    const term = q.trim().replace(/[%,()]/g, ' ');
+    if (term) query = query.ilike('title', `%${term}%`);
+    return (await query).data ?? [];
+  }, [shop?.id, q]);
   const load = useCallback(async () => {
     if (!shop) return;
-    const { data } = await supabase.from('products')
-      .select('id,title,price,sale_price,status,product_media(url,is_primary,position),product_variants(stock_qty,is_active)')
-      .eq('shop_id', shop.id).order('created_at', { ascending: false }).limit(300);
-    setRows(data ?? []); setLoading(false);
-  }, [shop?.id]);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+    const got = await fetchPage(0);
+    setRows(got); setDone(got.length < PAGE); setLoading(false);
+  }, [shop?.id, fetchPage]);
+  useFocusEffect(useCallback(() => { const t = setTimeout(load, q ? 350 : 0); return () => clearTimeout(t); }, [load]));
+  const loadMore = async () => {
+    if (more || done || !shop) return; setMore(true);
+    const got = await fetchPage(rows.length);
+    setRows((cur) => { const seen = new Set(cur.map((x) => x.id)); return [...cur, ...got.filter((x: any) => !seen.has(x.id))]; });
+    if (got.length < PAGE) setDone(true); setMore(false);
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       {loading ? <ListRowSkeleton count={5} /> : (
-        <FlatList data={rows} keyExtractor={(p) => p.id} contentContainerStyle={{ ...column, padding: 12, paddingBottom: 90 }}
+        <FlatList data={rows} onEndReached={loadMore} onEndReachedThreshold={0.6}
+          ListHeaderComponent={<TextInput value={q} onChangeText={setQ} placeholder="Search your products" style={{ borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 10, marginBottom: 10, backgroundColor: '#fff' }} />}
+          ListFooterComponent={more ? <ActivityIndicator color={colors.primary} style={{ margin: 12 }} /> : null}
+          keyExtractor={(p) => p.id} contentContainerStyle={{ ...column, padding: 12, paddingBottom: 90 }}
           ListEmptyComponent={<Empty icon="cube-outline" title="Your shelf is empty" text="Tap “Smart Add” and photograph a product. The listing is drafted automatically." />}
           renderItem={({ item: p }) => {
             const media = [...(p.product_media ?? [])].sort((a: any, b: any) => Number(b.is_primary) - Number(a.is_primary) || a.position - b.position)[0];

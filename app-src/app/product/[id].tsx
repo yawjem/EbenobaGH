@@ -13,6 +13,8 @@ import { useCart } from '../../src/state/cart';
 import { useAuth } from '../../src/state/auth';
 import { track } from '../../src/lib/tracking';
 import { useResponsive } from '../../src/lib/responsive';
+import { DeliveryEstimate } from '../../src/components/DeliveryEstimate';
+import { Reviews } from '../../src/components/Reviews';
 import { ProductPageSkeleton } from '../../src/components/Skeleton';
 
 const SLOT_LABEL: Record<string, string> = { in_use: 'Out of the box / in use', box: 'In the box' };
@@ -121,10 +123,7 @@ export default function ProductPage() {
             {p.shop_rating > 0 && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
               <Ionicons name="star" size={14} color={colors.gold} /><Text style={{ fontWeight: '700', color: colors.navy }}>{Number(p.shop_rating).toFixed(1)}</Text></View>}
           </View>
-          <View style={{ marginTop: 8, padding: 10, backgroundColor: colors.tealSoft, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Ionicons name="bicycle-outline" size={18} color={colors.teal} />
-            <Text style={{ color: colors.tealText, fontWeight: '600', flex: 1 }}>Delivery to your door · pay with MoMo or card</Text>
-          </View>
+          <DeliveryEstimate productId={p.id} />
 
           {variants.length > 1 && (
             <View style={{ marginTop: 16 }}>
@@ -156,6 +155,8 @@ export default function ProductPage() {
               <View key={k} style={{ flexDirection: 'row', paddingVertical: 6, borderBottomWidth: 1, borderColor: colors.border }}>
                 <Text style={{ width: 130, color: colors.muted }}>{k}</Text><Text style={{ flex: 1 }}>{String(v)}</Text></View>))}</>}
         </View>
+
+        <View style={{ paddingHorizontal: 16 }}><Reviews productId={p.id} /></View>
 
         {related.length > 0 && <Section title="You may also like">
           <FlatList horizontal data={related} keyExtractor={(r) => r.id} contentContainerStyle={{ paddingHorizontal: 8 }} showsHorizontalScrollIndicator={false}

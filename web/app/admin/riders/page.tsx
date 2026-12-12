@@ -16,15 +16,12 @@ export default function Riders() {
   const load = async () => {
     const [r, p] = await Promise.all([
       supabase.from('profiles').select('id,full_name,phone,email,created_at').eq('role', 'rider').order('full_name'),
-      supabase.from('packages').select('rider_id,status,delivered_at').not('rider_id', 'is', null),
+      supabase.rpc('admin_rider_stats'),
     ]);
-    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const stats = (p.data as any[]) ?? [];
     setRiders((r.data ?? []).map((x: any) => {
-      const mine = (p.data ?? []).filter((k: any) => k.rider_id === x.id);
-      return { ...x,
-        active: mine.filter((k: any) => ['assigned', 'dispatched', 'in_transit'].includes(k.status)).length,
-        today: mine.filter((k: any) => k.delivered_at && new Date(k.delivered_at) >= today).length,
-        total: mine.filter((k: any) => ['delivered', 'completed'].includes(k.status)).length };
+      const m = stats.find((k: any) => k.rider_id === x.id);
+      return { ...x, active: Number(m?.active ?? 0), today: Number(m?.today ?? 0), total: Number(m?.total ?? 0) };
     }));
   };
   useEffect(() => { load(); }, []);

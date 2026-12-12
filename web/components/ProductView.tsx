@@ -6,6 +6,7 @@ import { useSession } from '@/lib/session';
 import { useCart } from '@/lib/cart';
 import { track } from '@/lib/track';
 import { ghs } from '@/lib/format';
+import { DeliveryEstimate } from './DeliveryEstimate';
 
 const SLOT: Record<string, string> = { in_use: 'Out of the box / in use', box: 'In the box' };
 
@@ -84,12 +85,13 @@ export function ProductView({ p, media, variants }: { p: any; media: any[]; vari
           {off > 0 && <span className="st-was" style={{ fontSize: 15 }}>{ghs(p.price)}</span>}
           {off > 0 && <span className="st-chip on" style={{ padding: '2px 10px' }}>-{off}%</span>}
         </div>
-        {!!p.rating_count && <div className="muted">★ {Number(p.rating_avg).toFixed(1)} ({p.rating_count} rating{p.rating_count === 1 ? '' : 's'})</div>}
+        {!!p.rating_count && <a href="#reviews" className="muted">★ {Number(p.rating_avg).toFixed(1)} ({p.rating_count} review{p.rating_count === 1 ? '' : 's'})</a>}
 
         <div className="st-box" style={{ marginTop: 14, background: 'var(--navy-soft)', border: 0 }}>
           <span className="muted small">Sold by</span> <b style={{ color: 'var(--navy)' }}>{p.shop_name}</b>{p.shop_rating > 0 && <span> · ★ {Number(p.shop_rating).toFixed(1)}</span>}
         </div>
         <div className="st-trust">Delivery to your door · pay with MoMo or card</div>
+        <DeliveryEstimate productId={p.id} />
 
         {variants.length > 1 && (<>
           <div style={{ fontWeight: 700, marginTop: 18 }}>Options</div>

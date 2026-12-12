@@ -7,14 +7,22 @@ import { ghs } from '@/lib/format';
 
 export default function Products() {
   const { shop } = useMyShop();
-  const [rows, setRows] = useState<any[] | null>(null);
-  const [q, setQ] = useState(''); const [st, setSt] = useState('all');
-  useEffect(() => {
-    if (!shop) return;
-    supabase.from('products').select('id,title,price,sale_price,status,product_media(url,is_primary,position),product_variants(stock_qty,is_active)')
-      .eq('shop_id', shop.id).order('created_at', { ascending: false }).limit(500).then(({ data }) => setRows(data ?? []));
-  }, [shop?.id]);
-  const shown = (rows ?? []).filter((p) => (st === 'all' || p.status === st) && p.title.toLowerCase().includes(q.trim().toLowerCase()));
+  const [rows, setRows] = useState<any[] | null>(null); const [done, setDone] = useState(false); const [busy, setBusy] = useState(false);
+  const [q, setQ] = useState(''); const [st, setSt] = useState('all'); const [term, setTerm] = useState('');
+  useEffect(() => { const t = setTimeout(() => setTerm(q.trim()), 350); return () => clearTimeout(t); }, [q]);   // search after typing stops
+  // 40 at a time, searched and filtered by the database, so a shop with thousands of products stays fast
+  const load = async (reset: boolean) => {
+    if (!shop) return; setBusy(true);
+    let qb = supabase.from('products').select('id,title,price,sale_price,status,created_at,product_media(url,is_primary,position),product_variants(stock_qty,is_active)').eq('shop_id', shop.id)
+      .order('created_at', { ascending: false }).order('id', { ascending: false });
+    if (st !== 'all') qb = qb.eq('status', st);
+    if (term) qb = qb.ilike('title', `%${term.replace(/[%_\\,()]/g, ' ')}%`);
+    const from = reset ? 0 : rows?.length ?? 0;
+    const { data } = await qb.range(from, from + 39); const got = data ?? [];
+    setRows((cur) => (reset || !cur ? got : [...cur, ...got])); setDone(got.length < 40); setBusy(false);
+  };
+  useEffect(() => { setRows(null); load(true); /* eslint-disable-next-line */ }, [shop?.id, st, term]);
+  const shown = rows ?? [];
   return (
     <div>
       <div className="sc-head"><h1>Products</h1><div className="sc-actions"><Link href="/seller/smart-add" className="btn">✨ Smart Add</Link><Link href="/seller/products/new" className="btn soft">Add by hand</Link><Link href="/seller/bulk" className="btn ghost">Upload a spreadsheet</Link></div></div>
@@ -22,7 +30,7 @@ export default function Products() {
         <input className="st-input" style={{ maxWidth: 280 }} placeholder="Search your products" value={q} onChange={(e) => setQ(e.target.value)} />
         {[['all', 'All'], ['active', 'Live'], ['draft', 'Hidden'], ['archived', 'Archived']].map(([k, n]) => <button key={k} className={`st-chip ${st === k ? 'on' : ''}`} style={{ border: 0, cursor: 'pointer' }} onClick={() => setSt(k)}>{n}</button>)}
       </div>
-      {rows === null ? <div className="st-skel" style={{ height: 200 }} /> : !shown.length ? <div className="st-empty"><h2>{rows.length ? 'No match' : 'The shelf is empty'}</h2><p>{rows.length ? 'Try another search.' : 'Use Smart Add and photograph a product. The listing is drafted automatically.'}</p></div> : (
+      {rows === null ? <div className="st-skel" style={{ height: 200 }} /> : !shown.length ? <div className="st-empty"><h2>{term || st !== 'all' ? 'No match' : 'The shelf is empty'}</h2><p>{term || st !== 'all' ? 'Try another search or filter.' : 'Use Smart Add and photograph a product. The listing is drafted automatically.'}</p></div> : (
         <div className="sc-list">
           {shown.map((p) => {
             const m = [...(p.product_media ?? [])].sort((a: any, b: any) => Number(b.is_primary) - Number(a.is_primary) || a.position - b.position)[0];
@@ -37,6 +45,7 @@ export default function Products() {
               </Link><Link href={`/seller/products/new?clone=${p.id}`} className="sc-dup" title="Make a copy of this product">Duplicate</Link></div>);
           })}
         </div>)}
+      {rows && !done && <p style={{ textAlign: 'center', marginTop: 12 }}><button className="btn ghost" disabled={busy} onClick={() => load(false)}>{busy ? 'Loading…' : 'Show more products'}</button></p>}
     </div>
   );
 }

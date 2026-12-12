@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { useRequireSignIn } from '@/lib/guard';
 import { useCart } from '@/lib/cart';
 import { dateTime, ghs, STATUS_LABEL, TIMELINE } from '@/lib/format';
+import { ReviewForm } from '@/components/ReviewForm';
 
 export default function OrderPage() {
   const { id } = useParams<{ id: string }>();
@@ -15,6 +16,10 @@ export default function OrderPage() {
   const [pkgs, setPkgs] = useState<any[]>([]);
   const [pins, setPins] = useState<Record<string, string>>({});
   const [missing, setMissing] = useState(false);
+  const [toReview, setToReview] = useState<Record<string, any>>({});   // order_item_id -> item still waiting for a review
+  const [rating, setRating] = useState<string | null>(null);
+  const loadReviewable = useCallback(async () => { const { data } = await supabase.rpc('my_reviewable_items'); setToReview(Object.fromEntries(((data as any[]) ?? []).map((x) => [x.order_item_id, x]))); }, []);
+  useEffect(() => { loadReviewable(); }, [loadReviewable]);
   const status = useRef<string | null>(null);
 
   const load = useCallback(async () => {
@@ -64,9 +69,13 @@ export default function OrderPage() {
             </div>
             <div className="st-pkg-body">
               {(p.order_items ?? []).map((it: any) => (
-                <div key={it.id} style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 10 }}>
+                <div key={it.id}>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 10 }}>
                   {it.image_url ? <img src={it.image_url} alt="" style={{ width: 44, height: 44, borderRadius: 6, objectFit: 'cover' }} /> : <div className="st-skel" style={{ width: 44, height: 44 }} />}
                   <span style={{ flex: 1 }}>{it.quantity} × {it.title}</span><b>{ghs(it.line_total)}</b>
+                  {toReview[it.id] && <button className="btn soft sm" onClick={() => setRating(rating === it.id ? null : it.id)}>★ Rate</button>}
+                </div>
+                {rating === it.id && toReview[it.id] && <ReviewForm item={toReview[it.id]} onCancel={() => setRating(null)} onDone={() => { setRating(null); loadReviewable(); }} />}
                 </div>))}
               <div style={{ marginTop: 8 }}>
                 {TIMELINE.map((s) => {

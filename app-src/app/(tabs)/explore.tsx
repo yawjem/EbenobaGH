@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { Text, TextInput } from '../../src/components/Text';
 import { useLocalSearchParams } from 'expo-router';
 import { supabase } from '../../src/lib/supabase';
@@ -10,7 +10,6 @@ import { track } from '../../src/lib/tracking';
 import { useResponsive } from '../../src/lib/responsive';
 import { ProductGridSkeleton } from '../../src/components/Skeleton';
 
-const COLS = 'id,title,price,display_price,image_url,in_stock,rating_avg,rating_count,category_id';
 const SORTS = [
   { key: 'new', label: 'Newest' }, { key: 'low', label: 'Price ↑' }, { key: 'high', label: 'Price ↓' },
 ];
@@ -30,27 +29,40 @@ export default function Explore() {
   useEffect(() => { if (params.cat) setCat(params.cat); }, [params.cat]);
   useEffect(() => { supabase.from('categories').select('id,name,parent_id').order('position').then(({ data }) => setCats(data ?? [])); }, []);
 
+  // 30 products at a time. Newest-first continues from the last product seen; price sorts continue by position.
+  const PAGE = 30;
+  const [done, setDone] = useState(false); const [more, setMore] = useState(false); const [failed, setFailed] = useState(false);
+  const run = useRef(0);
+  const args = useCallback((from: any | null, offset: number) => {
+    const term = q.trim();
+    const ids = cat ? [cat, ...cats.filter((c) => c.parent_id === cat).map((c) => c.id)] : null;
+    return { p_q: term || null, p_categories: ids, p_in_stock: inStock, p_sort: sort, p_limit: PAGE, p_offset: sort === 'new' ? 0 : offset,
+      p_before: sort === 'new' && from ? from.created_at : null, p_before_id: sort === 'new' && from ? from.id : null };
+  }, [q, cat, sort, inStock, cats.length]);
+
   useEffect(() => {
     const t = setTimeout(async () => {
-      setLoading(true);
-      let qb = supabase.from('product_feed').select(COLS);
-      const term = q.trim().replace(/[%,()]/g, ' ');
-      if (term) qb = qb.or(`title.ilike.%${term}%,description.ilike.%${term}%`);
-      if (cat) {
-        const ids = [cat, ...cats.filter((c) => c.parent_id === cat).map((c) => c.id)];
-        qb = qb.in('category_id', ids);
-      }
-      if (inStock) qb = qb.eq('in_stock', true);
-      qb = sort === 'low' ? qb.order('display_price', { ascending: true })
-        : sort === 'high' ? qb.order('display_price', { ascending: false })
-        : qb.order('created_at', { ascending: false });
-      const { data } = await qb.limit(60);
-      setItems((data as any) ?? []);
-      setLoading(false);
-      if (term.length > 2) track({ event_type: 'search', search_query: term });
+      const my = ++run.current; setLoading(true); setFailed(false); setDone(false);
+      const { data, error } = await supabase.rpc('catalog_page', args(null, 0));
+      if (my !== run.current) return;
+      const got = ((data as any)?.items ?? []) as FeedProduct[];
+      setItems(got); setDone(!!error || got.length < PAGE); setFailed(!!error); setLoading(false);
+      const term = q.trim(); if (term.length > 2) track({ event_type: 'search', search_query: term });
     }, 400);
     return () => clearTimeout(t);
   }, [q, cat, sort, inStock, cats.length]);
+
+  const loadMore = async () => {
+    if (loading || more || done || !items.length) return;
+    const my = run.current; setMore(true); setFailed(false);
+    const { data, error } = await supabase.rpc('catalog_page', args(items[items.length - 1], items.length));
+    if (my !== run.current) return;
+    setMore(false);
+    if (error) return setFailed(true);
+    const got = ((data as any)?.items ?? []) as FeedProduct[];
+    setItems((cur) => { const seen = new Set(cur.map((x) => x.id)); return [...cur, ...got.filter((x) => !seen.has(x.id))]; });
+    if (got.length < PAGE) setDone(true);
+  };
 
   const parents = cats.filter((c) => !c.parent_id);
   const chip = (label: string, active: boolean, onPress: () => void, key: string) => (
@@ -75,6 +87,8 @@ export default function Explore() {
       </View>
       <FlatList key={`c${cols}`} data={items} numColumns={cols} keyExtractor={(p) => p.id} contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 24 }}
         renderItem={({ item }) => <ProductCard p={item} />} refreshing={loading && items.length > 0} onRefresh={() => setQ((v) => v + '')}
+        onEndReached={loadMore} onEndReachedThreshold={0.6} initialNumToRender={10} windowSize={7} removeClippedSubviews
+        ListFooterComponent={more ? <ActivityIndicator color={colors.primary} style={{ margin: 16 }} /> : failed && items.length ? <Pressable onPress={loadMore} style={{ alignSelf: 'center', margin: 16 }}><Text style={{ color: colors.primary, fontWeight: '700' }}>Could not load more. Tap to try again</Text></Pressable> : null}
         ListEmptyComponent={loading ? <ProductGridSkeleton cols={cols} rows={3} /> : <Empty icon="search-outline" title="Nothing found" text="Try another word, or pick a category." />} />
     </View>
   );

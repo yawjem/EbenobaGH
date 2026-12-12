@@ -22,18 +22,17 @@ export default function Earnings() {
   const load = async () => {
     const [s, l, p, d] = await Promise.all([
       supabase.from('shops').select('id,name,commission_pct,status'),
-      supabase.from('ledger_entries').select('shop_id,entry_type,amount,status'),
+      supabase.rpc('admin_shop_balances'),
       supabase.from('payouts').select('*, shops(name)').order('created_at', { ascending: false }).limit(200),
       supabase.from('shop_payout_details').select('*'),
     ]);
     const all = p.data ?? [];
     setRows((s.data ?? []).map((shop: any) => {
-      const mine = (l.data ?? []).filter((e: any) => e.shop_id === shop.id);
-      const sum = (f: (e: any) => boolean) => mine.filter(f).reduce((n: number, e: any) => n + Number(e.amount), 0);
-      const held = sum((e) => e.entry_type === 'sale_earning' && e.status === 'pending');
-      const balance = sum((e) => e.status === 'available') + sum((e) => e.entry_type === 'payout' && e.status !== 'void');
+      const mine = ((l.data as any[]) ?? []).find((e: any) => e.shop_id === shop.id);
+      const held = Number(mine?.held ?? 0);
+      const balance = Number(mine?.balance ?? 0);
       const reserved = all.filter((x: any) => x.shop_id === shop.id && OPEN.includes(x.status)).reduce((n: number, x: any) => n + Number(x.amount), 0);
-      const paid = -sum((e) => e.entry_type === 'payout');
+      const paid = Number(mine?.paid ?? 0);
       return { ...shop, held, ready: Math.max(balance - reserved, 0), paid };
     }));
     setPayouts(all);
