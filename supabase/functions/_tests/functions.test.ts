@@ -17,6 +17,7 @@ function chain(table: string, op: string) {
 }
 const fakeClient = {
   from: (table: string) => new Proxy({}, { get: (_t, op: string) => (...args: any[]) => { state.calls.push({ table, op, args }); return chain(table, op); } }),
+  storage: { from: (bucket: string) => ({ upload: async (path: string) => { state.calls.push({ storage: 'upload', bucket, path }); return { error: state.uploadError ?? null }; }, remove: async (paths: string[]) => { state.calls.push({ storage: 'remove', paths }); return { error: null }; } }) },
   rpc: (name: string, args: any) => { state.calls.push({ rpc: name, args }); return Promise.resolve(state.rpc[name] ?? { data: null, error: null }); },
   auth: { getUser: async () => ({ data: { user: state.user }, error: state.user ? null : { message: 'no' } }) },
 };
@@ -752,5 +753,106 @@ describe('shopping assistant (update 18)', () => {
     expect(state.calls.filter((c: any) => c.table === 'assistant_nudges' && c.op === 'insert').length).toBe(2);
     expect(state.calls.filter((c: any) => c.table === 'assistant_messages' && c.op === 'insert').length).toBe(2);
     expect(state.fetches[0].body.data?.kind ?? state.fetches[0].body[0]?.data?.kind).toBe('assistant');
+  });
+});
+
+
+describe('returns: damaged in transport (update 19)', () => {
+  const PKG = '44444444-4444-4444-8444-444444444444';
+  const JPEG = '/9j/4AAQSkZJRgABAQ' + 'A'.repeat(200);          // looks like a JPEG to the format check
+  const verdict = (o: any) => ({ status: 200, body: { content: [{ type: 'text', text: JSON.stringify({ face_clearly_visible: true, holding_item: true, item_appears_damaged: true, looks_like_photo_of_a_screen_or_print: false, notes: 'ok', ...o }) }] } });
+  const call = async (extra: any = {}, authed = true) => {
+    const h = await load('../return-request/index.ts');
+    return h(new Request('http://x/return-request', { method: 'POST', headers: authed ? { Authorization: 'Bearer t' } : {}, body: JSON.stringify({ package_id: PKG, photos: [JPEG], ...extra }) }));
+  };
+  beforeEach(() => { env.ANTHROPIC_API_KEY = 'ak'; state.rpc['_return_problem'] = { data: null, error: null }; state.rpc['return_attempt'] = { data: 1, error: null };
+    state.rpc['create_return'] = { data: 'ret-1', error: null }; state.fetchMap['api.anthropic.com'] = verdict({}); state.uploadError = null; });
+
+  test('photo helpers: parsing, strictness, format sniffing', async () => {
+    const { parseCheck, problems, imageType } = await import('../_shared/returnPhoto.ts');
+    expect(parseCheck('Sure! {"face_clearly_visible":true,"holding_item":true,"item_appears_damaged":true,"notes":"ok"}')?.face_clearly_visible).toBe(true);
+    expect(parseCheck('no json')).toBeNull(); expect(parseCheck('{"face_clearly_visible":"yes"}')).toBeNull();
+    const bad = parseCheck('{"face_clearly_visible":false,"holding_item":false,"item_appears_damaged":true,"looks_like_photo_of_a_screen_or_print":true}')!;
+    expect(problems(bad).length).toBe(3);
+    expect(imageType('/9j/4AAQ')).toBe('image/jpeg'); expect(imageType('iVBORw0KGgoAAA')).toBe('image/png'); expect(imageType('JVBERi0xLjQ')).toBeNull();
+  });
+
+  test('needs sign-in, a package id and a real photo', async () => {
+    expect((await call({}, false)).status).toBe(401);
+    expect((await call({ package_id: 'x' })).status).toBe(400);
+    expect((await call({ photos: [] })).status).toBe(400);
+    expect((await call({ photos: ['JVBERi0xLjQ' + 'A'.repeat(50)] })).status).toBe(400);              // a PDF is not a photo
+    expect((await call({ photos: [JPEG, JPEG, JPEG, JPEG] })).status).toBe(400);
+    expect((await call({ photos: ['/9j/' + 'A'.repeat(3_500_000)] })).status).toBe(413);
+    expect(state.fetches.length).toBe(0);
+  });
+
+  test('not eligible (window closed, already requested...): no AI cost, nothing stored', async () => {
+    state.rpc['_return_problem'] = { data: 'window_closed', error: null };
+    const r = await call(); const j = await r.json();
+    expect(r.status).toBe(409); expect(j.code).toBe('window_closed'); expect(j.error).toContain('reported at delivery');
+    expect(state.fetches.length).toBe(0); expect(state.calls.some((c: any) => c.storage)).toBe(false);
+  });
+
+  test('a good photo creates the return, stores the evidence privately, and sends the check result along', async () => {
+    const r = await call({ details: 'Kettle handle snapped', order_item_id: '55555555-5555-4555-8555-555555555555' }); const j = await r.json();
+    expect(r.status).toBe(200); expect(j).toMatchObject({ ok: true, return_id: 'ret-1', manual_review: false });
+    const up = state.calls.find((c: any) => c.storage === 'upload'); expect(up.bucket).toBe('return-evidence'); expect(up.path.startsWith(`u1/${PKG}/`)).toBe(true);
+    const cr = state.calls.find((c: any) => c.rpc === 'create_return').args;
+    expect(cr).toMatchObject({ p_user: 'u1', p_package: PKG, p_manual: false, p_details: 'Kettle handle snapped' }); expect(cr.p_photos.length).toBe(1);
+    const sent = state.fetches[0].body; expect(sent.messages[0].content[0].type).toBe('image'); expect(sent.messages[0].content[1].text).toContain('face');
+  });
+
+  test('missing rider face: asked to retake, nothing is created', async () => {
+    state.fetchMap['api.anthropic.com'] = verdict({ face_clearly_visible: false });
+    const r = await call(); const j = await r.json();
+    expect(r.status).toBe(422); expect(j.code).toBe('photo_rejected'); expect(j.problems[0]).toContain("rider's face"); expect(j.can_submit_for_review).toBe(false);
+    expect(state.calls.some((c: any) => c.rpc === 'create_return' || c.storage)).toBe(false);
+  });
+
+  test('item not held / not damaged / photo of a screen are all refused', async () => {
+    for (const o of [{ holding_item: false }, { item_appears_damaged: false }, { looks_like_photo_of_a_screen_or_print: true }]) {
+      state.fetchMap['api.anthropic.com'] = verdict(o); expect((await call()).status).toBe(422);
+    }
+  });
+
+  test('after two failed checks the customer may send it for review by a person', async () => {
+    state.fetchMap['api.anthropic.com'] = verdict({ face_clearly_visible: false });
+    state.rpc['return_attempt'] = { data: 2, error: null };
+    expect((await (await call()).json()).can_submit_for_review).toBe(true);                       // offered, but not automatic
+    state.rpc['return_attempt'] = { data: 3, error: null };
+    const j = await (await call({ submit_for_review: true })).json();
+    expect(j).toMatchObject({ ok: true, manual_review: true });
+    expect(state.calls.find((c: any) => c.rpc === 'create_return').args.p_manual).toBe(true);
+    // asking for review on the very first try does not skip the check
+    state.rpc['return_attempt'] = { data: 1, error: null };
+    expect((await call({ submit_for_review: true })).status).toBe(422);
+  });
+
+  test('AI check unavailable or unreadable: goes to manual review instead of refusing the customer', async () => {
+    state.fetchMap['api.anthropic.com'] = { status: 529, body: { error: { type: 'overloaded_error' } } };
+    expect((await (await call()).json()).manual_review).toBe(true);
+    state.fetchMap['api.anthropic.com'] = { status: 200, body: { content: [{ type: 'text', text: 'I cannot tell.' }] } };
+    expect((await (await call()).json()).manual_review).toBe(true);
+    delete env.ANTHROPIC_API_KEY; expect((await (await call()).json()).manual_review).toBe(true);
+  });
+
+  test('hard stop after too many attempts; failed save cleans up', async () => {
+    state.rpc['return_attempt'] = { data: 9, error: null };
+    expect((await call()).status).toBe(429); expect(state.fetches.length).toBe(0);
+    state.rpc['return_attempt'] = { data: 1, error: null }; state.rpc['create_return'] = { data: null, error: { message: 'already_requested' } };
+    const r = await call(); expect(r.status).toBe(409); expect((await r.json()).code).toBe('already_requested');
+    expect(state.calls.some((c: any) => c.storage === 'remove')).toBe(true);
+    state.uploadError = { message: 'disk' }; state.rpc['create_return'] = { data: 'x', error: null };
+    expect((await call()).status).toBe(502);
+  });
+
+  test('return notices read professionally and never say we/our/us', async () => {
+    const { messageFor } = await import('../_shared/templates.ts');
+    for (const k of ['seller_return_requested', 'return_approved', 'return_rejected', 'return_refunded']) {
+      const m = messageFor(k, { order_number: 'EB-1001', reason: 'Not damaged' })!; expect(m).not.toBeNull();
+      expect(/\b(we|our|us)\b/i.test(m.title + ' ' + m.body)).toBe(false);
+    }
+    expect(messageFor('seller_return_requested', {})!.channels).toEqual(['push']);
   });
 });

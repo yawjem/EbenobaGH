@@ -45,6 +45,15 @@ export function messageFor(kind: string, p: P): Message | null {
       return { title: 'Your payout has been sent', body: `${p.amount_text ?? 'Your payout'} was sent to your ${p.where_text ?? 'payout account'}. It should reach you shortly.`, channels: ['push', 'email', 'sms'] };
     case 'payout_reversed':
       return { title: 'Your payout did not arrive', body: `The ${p.amount_text ?? ''} sent to your ${p.where_text ?? 'payout account'} came back. Open My Shop > Payout details and check the number and the account name. The payout will be sent again.`.replace('  ', ' '), channels: ['push', 'email', 'sms'] };
+    // Returns (damaged in transport). The customer's own notices go by push and email; the shop owner's by push only.
+    case 'seller_return_requested':
+      return { title: 'Return request', body: `A customer reported damage in transport on order ${n}. Open My Shop > Orders > Returns to see the photo and respond within 48 hours.`, channels: ['push'] };
+    case 'return_approved':
+      return { title: 'Return approved', body: `The return for order ${n} was approved.${p.reason ? ` Note: ${p.reason}.` : ''} Ebenoba GH support will arrange the next step.`, channels: ['push', 'email'] };
+    case 'return_rejected':
+      return { title: 'Return not approved', body: `The return for order ${n} was not approved.${p.reason ? ` Reason: ${p.reason}.` : ''} The decision can be appealed from the order page in the app.`, channels: ['push', 'email'] };
+    case 'return_refunded':
+      return { title: 'Refund issued', body: `A refund for order ${n} has been issued. It can take a few days to show on the original payment method.`, channels: ['push', 'email'] };
     default:
       return null;
   }

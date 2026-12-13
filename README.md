@@ -250,3 +250,22 @@ select cron.schedule('assistant-nudges','0 10,14,18 * * *', $$ select net.http_p
 
 **Privacy.** Chat history is stored per shopper, readable only by that shopper, and can be cleared with the bin icon in the chat. Add a line about the assistant to the privacy policy (messages are processed by Anthropic to produce answers).
 **Not included yet:** website version, voice, photo questions, admin screen for assistant cost (use the table for now).
+
+**Update 18b (assistant button).** The Ask button on Home is now a floating crimson round button with two gold eyes that glow in changing patterns (together, alternating, quick blinks, winks, slow breathing). It can be dragged anywhere; on release it slides to the nearest left or right edge, and the position is remembered on that phone. A tap opens the chat. File: `app-src/src/components/AssistantFab.tsx`.
+
+## Update 19: Returns (item broke in transport, proven by a photo with the rider)
+
+**The rule.** A return is accepted only when an item broke while being transported. The customer must report it at delivery, with a live camera photo of the **delivery rider holding the broken item, the rider's face clearly visible**. No other return reason exists (the old "changed my mind / defective / wrong item" options are gone; the seller's "customers can return this item" switch was removed).
+
+**Customer flow (app, Orders → the order).** While the package is out for delivery, or for 120 minutes after delivery is confirmed (setting `return_report_minutes`), the package shows **"Item broke in transport? Report it"**. The screen explains the three steps, opens the **camera only** (no gallery), accepts up to 2 extra close-ups, and sends the report. The photo is checked automatically (advisory): a clear failure (no face, item not held, damage not visible, photo of a screen) asks for a retake with reasons. After 2 failed tries the customer may send it for review by a person; if the automatic check is unavailable, the report goes to a person automatically. At most 8 tries per package.
+
+**What happens next.** The shop owner is notified (push) and sees the photo in My Shop → Orders → Returns (app and website); the shop approves or rejects within 48 hours (reject needs a reason). A rejected report can be appealed to Ebenoba GH. Admin → Returns shows the photo, the rider's name, the automatic check result and a "needs a person to check the photo" flag; admin sets the refund amount and status. The customer gets push/email notices for approved, not approved and refunded. **While a report is open the rider cannot confirm delivery** (the rider page explains why) so a damaged package is never marked delivered by mistake. Money refunds are still paid from the Paystack dashboard.
+
+**To apply:**
+1. SQL editor: run `supabase/migrations/023_returns.sql`.
+2. `supabase functions deploy return-request` (JWT check ON). `supabase functions deploy send-notifications --no-verify-jwt` (new notice wording).
+3. Optional cost secret: `RETURN_CHECK_MODEL` (default `claude-haiku-5-5`). Uses the existing `ANTHROPIC_API_KEY`; without it every report goes to manual review.
+4. Push the web changes; run `bash sync-app.sh`; make a new app build (the camera permission text changed).
+
+**Privacy and riders.** The photo shows the rider's face. It is stored in a private bucket (seen only by the customer, the shop owner for that return, and admin), sent to Anthropic for the automatic check, and used only to decide the return. Riders should be told about this when they are onboarded, and the privacy policy should mention it.
+**Not included yet:** automatic refunds through Paystack, a rider-side statement, return pickup scheduling.

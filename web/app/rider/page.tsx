@@ -55,6 +55,7 @@ export default function RiderHome() {
     setBusy(null);
     if (error) return setMsg({ ok: false, text: error.message });
     if (!data?.ok) {
+      if (data?.reason === 'damage_reported') return setMsg({ ok: false, text: 'The customer has reported that an item broke in transport. Delivery cannot be confirmed now. Stay with the customer for the photo (the face and the broken item must be visible) and call the office.' });
       return setMsg({ ok: false, text: data?.reason === 'locked'
         ? 'Too many wrong codes. This package is locked. Call the office and they will give you a new code.'
         : `Wrong code. ${data?.attempts_left ?? 0} tries left.` });

@@ -276,7 +276,6 @@ export default function ProductForm({ productId, cloneFrom }: { productId?: stri
 
       <label className="sc-lab">Visibility</label>
       <div className="st-filters">{[['active', 'Live'], ['draft', 'Hidden'], ['archived', 'Archived']].map(([k, n]) => <button type="button" key={k} className={`st-chip ${f.status === k ? 'on' : ''}`} style={{ border: 0, cursor: 'pointer' }} onClick={() => setF({ ...f, status: k })}>{n}</button>)}</div>
-      <label className="sc-check"><input type="checkbox" checked={f.is_returnable} onChange={(e) => setF({ ...f, is_returnable: e.target.checked })} /><span><b>Customers can return this item</b><br /><small className="muted">Turn off for items like underwear or perishables.</small></span></label>
 
       {smart && <label className="sc-check sc-review"><input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} /><b>I have checked every detail above. It is correct.</b></label>}
       {blocked && <p className="muted" style={{ fontSize: 13 }}>Still needed to publish: <b>{need.join(', ')}</b>. Or set Visibility to Hidden to save it as a draft.</p>}

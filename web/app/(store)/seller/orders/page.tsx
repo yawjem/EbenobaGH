@@ -2,12 +2,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useMyShop } from '@/lib/seller';
+import { EvidencePhotos } from '@/components/EvidencePhotos';
 import { dateTime, ghs, STATUS_LABEL } from '@/lib/format';
 
 const TABS: [string, string[]][] = [
   ['To pack', ['paid', 'processing']], ['Ready', ['ready', 'assigned']], ['On the way', ['dispatched', 'in_transit', 'awaiting_pickup']], ['Done', ['delivered', 'completed']], ['Returns', []],
 ];
-const REASON: Record<string, string> = { defective: 'Item is defective', wrong_item: 'Wrong item sent', not_as_described: 'Not as described', changed_mind: 'Changed their mind', other: 'Other' };
+const REASON: Record<string, string> = { damaged_in_transit: 'Broke in transport', defective: 'Item is defective', wrong_item: 'Wrong item sent', not_as_described: 'Not as described', changed_mind: 'Changed their mind', other: 'Other' };
 
 export default function Orders() {
   const { shop } = useMyShop();
@@ -22,7 +23,7 @@ export default function Orders() {
     const [p, r] = await Promise.all([
       supabase.from('packages').select('id,order_number,status,subtotal,shop_earnings,ship_to,created_at,courier_name,tracking_number,delivery_method,order_items(title,quantity,variant_label)')
         .eq('shop_id', shop.id).neq('status', 'new').order('created_at', { ascending: false }).limit(200),
-      supabase.from('return_requests').select('id,reason,details,status,created_at,seller_due_at,packages(order_number),order_items(title,quantity)')
+      supabase.from('return_requests').select('id,reason,details,status,created_at,seller_due_at,photos,manual_review,packages(order_number),order_items(title,quantity)')
         .eq('shop_id', shop.id).order('created_at', { ascending: false }).limit(100),
     ]);
     setPkgs(p.data ?? []); setReturns(r.data ?? []);
@@ -74,6 +75,8 @@ export default function Orders() {
             <b>{r.packages?.order_number} · {r.order_items?.title ?? 'Item'} × {r.order_items?.quantity ?? 1}</b>
             <div style={{ color: 'var(--deep)', fontWeight: 700, marginTop: 4 }}>{REASON[r.reason] ?? r.reason}</div>
             {r.details ? <div className="muted">{r.details}</div> : null}
+            <EvidencePhotos paths={r.photos} />
+            {r.status === 'requested' && <div className="muted small">Approve when the photo shows the rider holding the broken item. Reject only when it does not, and say why.</div>}
             <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Status: {r.status.replace('_', ' ')}{r.status === 'requested' && r.seller_due_at ? ` · reply by ${dateTime(r.seller_due_at)}` : ''}</div>
             {r.status === 'requested' && <div className="sc-actions" style={{ marginTop: 10 }}>
               <button className="btn" disabled={busy === r.id} onClick={() => approve(r)}>Approve</button>

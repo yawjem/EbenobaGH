@@ -297,10 +297,6 @@ export default function ProductEditor() {
         <View style={{ flexDirection: 'row', marginTop: 8 }}>
           {[['active', 'Live'], ['draft', 'Hidden'], ['archived', 'Archived']].map(([k, n]) => <Pressable key={k} onPress={() => setF({ ...f, status: k })} style={chip(f.status === k)}><Text style={chipTxt(f.status === k)}>{n}</Text></Pressable>)}
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16 }}>
-          <View style={{ flex: 1, paddingRight: 12 }}><Text style={{ fontWeight: '600' }}>Customers can return this item</Text><Text style={{ color: colors.muted, fontSize: 12 }}>Turn off for items like underwear or perishables.</Text></View>
-          <Switch value={f.is_returnable} trackColor={{ true: colors.primary }} onValueChange={(v) => setF({ ...f, is_returnable: v })} />
-        </View>
 
         {smart && (
           <Pressable onPress={() => setReviewed(!reviewed)} accessibilityRole="checkbox" accessibilityState={{ checked: reviewed }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 22, padding: 12, borderRadius: radius.md, borderWidth: 1.5, borderColor: reviewed ? colors.success : colors.primary, backgroundColor: reviewed ? colors.successSoft : colors.blush }}>

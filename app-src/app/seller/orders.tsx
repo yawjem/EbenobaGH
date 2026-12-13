@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, View } from 'react-native';
 import { Text, TextInput } from '../../src/components/Text';
+import { EvidencePhotos } from '../../src/components/EvidencePhotos';
 import { Alert } from '../../src/components/Dialog';
 import { useFocusEffect } from 'expo-router';
 import { supabase } from '../../src/lib/supabase';
@@ -18,7 +19,7 @@ const TABS: [string, string[]][] = [
   ['Done', ['delivered', 'completed']],
   ['Returns', []],
 ];
-const REASON: Record<string, string> = { defective: 'Item is defective', wrong_item: 'Wrong item sent', not_as_described: 'Not as described', changed_mind: 'Changed their mind', other: 'Other' };
+const REASON: Record<string, string> = { damaged_in_transit: 'Broke in transport', defective: 'Item is defective', wrong_item: 'Wrong item sent', not_as_described: 'Not as described', changed_mind: 'Changed their mind', other: 'Other' };
 
 export default function SellerOrders() {
   const { shop } = useMyShop();
@@ -36,7 +37,7 @@ export default function SellerOrders() {
     const [p, r] = await Promise.all([
       supabase.from('packages').select('id,order_number,status,subtotal,shop_earnings,ship_to,created_at,courier_name,tracking_number,delivery_method,order_items(title,quantity,variant_label)')
         .eq('shop_id', shop.id).neq('status', 'new').order('created_at', { ascending: false }).limit(200),
-      supabase.from('return_requests').select('id,reason,details,status,created_at,seller_due_at,packages(order_number),order_items(title,quantity)')
+      supabase.from('return_requests').select('id,reason,details,status,created_at,seller_due_at,photos,manual_review,reported_before_delivery,packages(order_number),order_items(title,quantity)')
         .eq('shop_id', shop.id).order('created_at', { ascending: false }).limit(100),
     ]);
     setPkgs(p.data ?? []); setReturns(r.data ?? []); setLoading(false);
@@ -100,6 +101,8 @@ export default function SellerOrders() {
               <Text style={{ fontWeight: '800' }}>{r.packages?.order_number} · {r.order_items?.title ?? 'Item'} × {r.order_items?.quantity ?? 1}</Text>
               <Text style={{ color: colors.deep, fontWeight: '700', marginTop: 4 }}>{REASON[r.reason] ?? r.reason}</Text>
               {r.details ? <Text style={{ color: colors.muted, marginTop: 2 }}>{r.details}</Text> : null}
+              <EvidencePhotos paths={r.photos} />
+              {r.status === 'requested' && <Text style={{ color: colors.muted, fontSize: 12, marginTop: 6 }}>Approve when the photo shows the rider holding the broken item. Reject only when it does not, and say why.</Text>}
               <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>Status: {r.status.replace('_', ' ')}{r.status === 'requested' && r.seller_due_at ? ` · reply by ${dateTime(r.seller_due_at)}` : ''}</Text>
               {r.status === 'requested' && (
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>

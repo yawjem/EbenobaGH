@@ -56,6 +56,7 @@ export default function RootLayout() {
           <Stack.Screen name="campaign/[id]" options={{ title: 'Offers' }} />
           <Stack.Screen name="checkout" options={{ title: 'Checkout' }} />
           <Stack.Screen name="login" options={{ title: 'Sign in', presentation: 'modal' }} />
+          <Stack.Screen name="return/[package]" options={{ title: 'Item broke in transport' }} />
           <Stack.Screen name="assistant" options={{ title: 'Shopping assistant' }} />
           <Stack.Screen name="wishlist" options={{ title: 'Wishlist' }} />
           <Stack.Screen name="seller/apply" options={{ title: 'Sell on Ebenoba GH' }} />
