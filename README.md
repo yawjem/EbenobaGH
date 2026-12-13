@@ -227,3 +227,26 @@ Run `supabase/migrations/021_fk_indexes.sql` in the SQL editor (extra indexes, s
 When the internet is missing or too weak to reach the server, the app and the website show a full-screen "You seem to be offline" message with a **Try again** button. The connection is re-checked automatically (every 4 seconds while offline), and as soon as it is back the current screen reloads by itself. Push the web changes, run `bash sync-app.sh` and make a new app build (no database changes).
 
 Update 17 also adds an illustration to the offline screen (`web/public/offline.svg`, `app-src/assets/offline.png`): the cart tipped over with its E on the ground.
+
+## Update 18: Shopping assistant (chat with a professional sales person)
+
+**What it is.** A chat in the phone app (the **Ask** button on Home, "Ask the assistant about this product" on product pages, Account → Shopping assistant). It finds and compares products from the live catalogue, answers product questions (specifications, stock, reviews, delivery date to the shopper's default address), offers an **Add to cart** button (always needs a tap; it never adds or buys by itself) and explains the shopper's own orders. Tone: polished and professional, no pressure tactics, never invents prices, discounts or dates. It cannot take payments, change addresses or issue refunds.
+
+**Conversation starters.** Every few hours the assistant may open a chat by notification: a price drop on a product the shopper viewed, or a question about a category they browse. Rules (enforced in the database): not during quiet hours, at most one every 3 days, not within a day of an offer notification, never the same product/category twice in 14 days, only shoppers with offer notifications on and browsing personalisation allowed. In Account the shopper can **pause 1 day / 1 week** or switch starters **Off** completely (the chat itself can still be opened). These messages cost nothing (no AI call).
+
+**Cost control.** Ebenoba pays. Each shopper has a daily message limit (default **30**, change in Admin → Settings: `assistant_daily_limit`). Default model is `claude-haiku-5-5` (low cost); set secret `ASSISTANT_MODEL=claude-sonnet-5-5` for more natural conversation at higher cost. Token use per shopper per day is recorded in the `assistant_usage` table (Supabase → Table editor) so cost can be watched.
+
+**To apply:**
+1. SQL editor: run `supabase/migrations/022_assistant.sql` (after 021).
+2. `supabase secrets set ANTHROPIC_API_KEY=...` (already set if Smart Add works) and optionally `ASSISTANT_MODEL=...`.
+3. `supabase functions deploy assistant` (JWT check ON) and `supabase functions deploy assistant-nudges --no-verify-jwt`.
+4. Schedule the starters (SQL editor, same pattern as promo-notifier; 10:00, 14:00 and 18:00 Accra time):
+```sql
+select cron.schedule('assistant-nudges','0 10,14,18 * * *', $$ select net.http_post(
+  url:='https://<ref>.supabase.co/functions/v1/assistant-nudges',
+  headers:='{"x-cron-secret":"<CRON_SECRET>"}'::jsonb) $$);
+```
+5. Run `bash sync-app.sh` and make a new app build.
+
+**Privacy.** Chat history is stored per shopper, readable only by that shopper, and can be cleared with the bin icon in the chat. Add a line about the assistant to the privacy policy (messages are processed by Anthropic to produce answers).
+**Not included yet:** website version, voice, photo questions, admin screen for assistant cost (use the table for now).

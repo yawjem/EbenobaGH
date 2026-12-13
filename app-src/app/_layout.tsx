@@ -31,7 +31,8 @@ export default function RootLayout() {
     if (!Notifications) return; // Expo Go has no push
     const sub = Notifications.addNotificationResponseReceivedListener((r) => {
       const d: any = r.notification.request.content.data ?? {};
-      if (d.kind === 'seller_new_order') router.push('/seller/orders');
+      if (d.kind === 'assistant') router.push('/assistant');
+      else if (d.kind === 'seller_new_order') router.push('/seller/orders');
       else if (d.kind === 'seller_approved') router.push('/shop');
       else if (d.order_id) router.push(`/order/${d.order_id}`);
       else if (d.product_id) router.push(`/product/${d.product_id}`);
@@ -55,6 +56,7 @@ export default function RootLayout() {
           <Stack.Screen name="campaign/[id]" options={{ title: 'Offers' }} />
           <Stack.Screen name="checkout" options={{ title: 'Checkout' }} />
           <Stack.Screen name="login" options={{ title: 'Sign in', presentation: 'modal' }} />
+          <Stack.Screen name="assistant" options={{ title: 'Shopping assistant' }} />
           <Stack.Screen name="wishlist" options={{ title: 'Wishlist' }} />
           <Stack.Screen name="seller/apply" options={{ title: 'Sell on Ebenoba GH' }} />
           <Stack.Screen name="seller/profile" options={{ title: 'Business profile' }} />

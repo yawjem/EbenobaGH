@@ -12,6 +12,7 @@ import { Button } from '../../src/components/ui';
 import { getConsent, setConsent } from '../../src/lib/tracking';
 import { toLocalGh } from '../../src/lib/phone';
 import { column } from '../../src/lib/responsive';
+import { AssistantSettings } from '../../src/components/AssistantSettings';
 import { LinkedAccounts } from '../../src/components/LinkedAccounts';
 
 export default function Account() {
@@ -41,6 +42,7 @@ export default function Account() {
       </LinearGradient>
       {row('My wishlist', () => router.push('/wishlist'))}
       {row('My orders', () => router.push('/orders'))}
+      {row('Shopping assistant', () => router.push('/assistant'))}
       {profile?.role === 'buyer' && row('Sell on Ebenoba GH — open a shop', () => router.push('/seller/apply'))}
 
       <LinkedAccounts />
@@ -51,6 +53,8 @@ export default function Account() {
         <Switch value={!!profile?.promo_push_enabled} trackColor={{ true: colors.primary }}
           onValueChange={async (v) => { await supabase.from('profiles').update({ promo_push_enabled: v }).eq('id', session.user.id); refreshProfile(); }} />
       </View>
+
+      <AssistantSettings />
 
       <View style={{ padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderColor: colors.border }}>
         <View style={{ flex: 1, paddingRight: 12 }}><Text style={{ fontWeight: '600' }}>Personalised recommendations</Text>

@@ -127,6 +127,8 @@ export default function ProductPage() {
               <Ionicons name="star" size={14} color={colors.gold} /><Text style={{ fontWeight: '700', color: colors.navy }}>{Number(p.shop_rating).toFixed(1)}</Text></View>}
           </View>
           <DeliveryEstimate productId={p.id} />
+          <Pressable onPress={() => router.push({ pathname: '/assistant', params: { product_id: p.id } })} style={{ marginTop: 8, padding: 12, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.primary, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Ionicons name="chatbubble-ellipses-outline" size={18} color={colors.primary} /><Text style={{ color: colors.primary, fontWeight: '700', flex: 1 }}>Ask the assistant about this product</Text></Pressable>
 
           {variants.length > 1 && (
             <View style={{ marginTop: 16 }}>

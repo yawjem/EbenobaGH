@@ -179,6 +179,10 @@ export default function Home() {
         </View>
         <View style={{ height: 24 }} />
       </ScrollView>
+      <Pressable onPress={() => router.push('/assistant')} accessibilityLabel="Ask the shopping assistant"
+        style={{ position: 'absolute', right: 16, bottom: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.primary, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radius.pill, elevation: 4, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}>
+        <Ionicons name="chatbubble-ellipses" size={20} color="#fff" /><Text style={{ color: '#fff', fontWeight: '800' }}>Ask</Text>
+      </Pressable>
     </SafeAreaView>
   );
 }

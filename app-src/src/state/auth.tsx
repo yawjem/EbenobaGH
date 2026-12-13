@@ -7,7 +7,7 @@ import { registerForPush } from '../lib/push';
 
 type Profile = {
   id: string; full_name: string | null; email: string | null; phone: string | null;
-  role: string; promo_push_enabled: boolean; tracking_consent: boolean;
+  role: string; promo_push_enabled: boolean; tracking_consent: boolean; assistant_mode?: string; assistant_snooze_until?: string | null;
 };
 type Ctx = { session: Session | null; profile: Profile | null; loading: boolean; refreshProfile: () => Promise<void> };
 
