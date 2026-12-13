@@ -20,7 +20,7 @@ export async function loadChat(limit = 60): Promise<ChatMessage[]> {
   return ((data as ChatMessage[]) ?? []).reverse();
 }
 
-export const clearChat = (uid: string) => supabase.from('assistant_messages').delete().eq('user_id', uid);
+export const clearChat = async (uid: string) => { await supabase.from('assistant_memory').delete().eq('user_id', uid); return supabase.from('assistant_messages').delete().eq('user_id', uid); };
 
 // mode 'on' with hours = pause; 'on' alone = resume; 'off' = no conversation starters at all
 export const setAssistantPrefs = (mode: 'on' | 'off', snoozeHours?: number) => supabase.rpc('assistant_set_prefs', { p_mode: mode, p_snooze_hours: snoozeHours ?? null });

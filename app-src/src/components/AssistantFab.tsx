@@ -71,11 +71,14 @@ export function AssistantFab() {
 
   return (
     <View pointerEvents="box-none" onLayout={onLayout} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+      {/* The moving layer (position, driven from JS) and the squash layer (scale, native) are separate views: one Animated value cannot use both drivers. */}
       <Animated.View {...pan.panHandlers} accessible accessibilityRole="button" accessibilityLabel="Ask the shopping assistant. Drag to move."
-        style={{ position: 'absolute', width: SIZE, height: SIZE, borderRadius: SIZE / 2, backgroundColor: colors.primary, borderWidth: 3, borderColor: colors.darkest,
+        style={{ position: 'absolute', width: SIZE, height: SIZE, transform: [{ translateX: pos.x }, { translateY: pos.y }] }}>
+        <Animated.View style={{ width: SIZE, height: SIZE, borderRadius: SIZE / 2, backgroundColor: colors.primary, borderWidth: 3, borderColor: colors.darkest,
           alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 2, elevation: 6, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 3 },
-          transform: [{ translateX: pos.x }, { translateY: pos.y }, { scale }] }}>
-        {eye(eyeL)}{eye(eyeR)}
+          transform: [{ scale }] }}>
+          {eye(eyeL)}{eye(eyeR)}
+        </Animated.View>
       </Animated.View>
     </View>
   );

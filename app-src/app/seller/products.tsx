@@ -7,11 +7,13 @@ import { supabase } from '../../src/lib/supabase';
 import { useMyShop } from '../../src/lib/seller';
 import { colors, radius } from '../../src/lib/theme';
 import { ghs } from '../../src/lib/format';
+import { useBottomSpace } from '../../src/components/KeyboardInset';
 import { Button, Empty } from '../../src/components/ui';
 import { column } from '../../src/lib/responsive';
 import { ListRowSkeleton } from '../../src/components/Skeleton';
 
 export default function SellerProducts() {
+  const { bottom } = useBottomSpace();
   const { shop } = useMyShop();
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -69,7 +71,7 @@ export default function SellerProducts() {
                 <Ionicons name="chevron-forward" size={18} color={colors.muted} style={{ alignSelf: 'center' }} />
               </Pressable>);
           }} />)}
-      <View style={{ position: 'absolute', left: 12, right: 12, bottom: 16 }}>
+      <View style={{ position: 'absolute', left: 12, right: 12, bottom: 16 + bottom }}>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Button title="✨ Smart Add" onPress={() => router.push('/seller/smart-add')} style={{ flex: 1 }} />
           <Button title="Add by hand" variant="soft" onPress={() => router.push('/seller/product')} style={{ flex: 1 }} />

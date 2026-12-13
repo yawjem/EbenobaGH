@@ -1,6 +1,6 @@
 // Chat with the Ebenoba GH shopping assistant. Product cards appear in the conversation; "Add to cart" always needs a tap.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Text, TextInput } from '../src/components/Text';
@@ -79,7 +79,7 @@ export default function Assistant() {
     </View>);
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90} style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Stack.Screen options={{ title: 'Shopping assistant', headerRight: () => msgs.length ? <Pressable onPress={reset} hitSlop={10}><Ionicons name="trash-outline" size={22} color={colors.deep} /></Pressable> : null }} />
       {!ready ? <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} /> : (
         <FlatList ref={list} data={msgs} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: 12, paddingBottom: 20 }} onContentSizeChange={() => msgs.length && list.current?.scrollToEnd({ animated: false })}
@@ -105,6 +105,6 @@ export default function Assistant() {
         <Pressable onPress={() => send()} disabled={busy || !text.trim()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: busy || !text.trim() ? 0.45 : 1 }}>
           <Ionicons name="send" size={20} color="#fff" /></Pressable>
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }

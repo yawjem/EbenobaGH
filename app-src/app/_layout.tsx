@@ -8,6 +8,7 @@ import { CartProvider } from '../src/state/cart';
 import { loadTrackingState, setConsent } from '../src/lib/tracking';
 import { Button } from '../src/components/ui';
 import { DialogHost } from '../src/components/Dialog';
+import { KeyboardInsetProvider, useBottomSpace } from '../src/components/KeyboardInset';
 import { OfflineGate } from '../src/components/OfflineGate';
 import { OrderWatcher } from '../src/components/OrderWatcher';
 import { fonts } from '../src/components/Text';
@@ -18,6 +19,11 @@ import { colors } from '../src/lib/theme';
 import { getNotifications } from '../src/lib/notifications';
 
 export default function RootLayout() {
+  return <KeyboardInsetProvider><RootInner /></KeyboardInsetProvider>;
+}
+
+function RootInner() {
+  const { bottom } = useBottomSpace();
   const [askConsent, setAskConsent] = useState(false);
   const [fontsReady, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Poppins_600SemiBold, Poppins_700Bold });
 
@@ -49,8 +55,8 @@ export default function RootLayout() {
     <AuthProvider>
       <CartProvider>
         <StatusBar style="dark" />
-        <Stack screenOptions={{ headerTintColor: colors.deep, headerTitleStyle: { color: colors.text, fontFamily: fonts.heading, fontSize: 17 }, contentStyle: { backgroundColor: colors.bg } }}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack screenOptions={{ headerTintColor: colors.deep, headerTitleStyle: { color: colors.text, fontFamily: fonts.heading, fontSize: 17 }, contentStyle: { backgroundColor: colors.bg, paddingBottom: bottom } }}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
           <Stack.Screen name="product/[id]" options={{ title: '' }} />
           <Stack.Screen name="order/[id]" options={{ title: 'Order tracking' }} />
           <Stack.Screen name="campaign/[id]" options={{ title: 'Offers' }} />
@@ -72,7 +78,7 @@ export default function RootLayout() {
 
         <Modal visible={askConsent} transparent animationType="fade">
           <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>
-            <View style={{ backgroundColor: '#fff', padding: 20, borderTopLeftRadius: 20, borderTopRightRadius: 20 }}>
+            <View style={{ backgroundColor: '#fff', padding: 20, paddingBottom: 20 + bottom, borderTopLeftRadius: 20, borderTopRightRadius: 20 }}>
               <Text style={{ fontSize: 18, fontWeight: '800', color: colors.deep }}>Better picks, fewer annoyances</Text>
               <Text style={{ color: colors.muted, marginTop: 8, lineHeight: 20 }}>
                 Ebenoba GH can remember what you look at and search for, so we can recommend products you may like and

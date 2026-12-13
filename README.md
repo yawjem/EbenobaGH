@@ -274,7 +274,9 @@ select cron.schedule('assistant-nudges','0 10,14,18 * * *', $$ select net.http_p
 
 **What it does.** In Admin → Returns, open an approved return. A "Refund to customer" panel shows what was paid, the most that can be refunded and any earlier attempts. Choosing the amount and pressing "Refund customer via Paystack" sends the money back to the customer's original payment method. The customer is notified automatically when it completes. Payouts to sellers already go through Paystack Transfers from Admin → Earnings.
 
-**Who bears the cost.** Ebenoba GH (default) or the seller. If the seller is chosen, a matching share of their earnings is deducted from their balance once the refund completes.
+**What is refunded.** Only the price of the item(s). The delivery fee is never refunded: if Kofi paid GH₵30 for an item plus GH₵20 delivery, the refund is at most GH₵30.
+
+**Who bears the cost.** By default the loss is shared: half the seller, half Ebenoba GH. Admin can instead choose "Ebenoba GH pays all" or "Seller pays all". The seller's half is deducted from their balance (in proportion to what they earn from the item) once the refund completes.
 
 **Safeguards.** Only one refund per return; the amount cannot exceed the item or the amount paid; a return cannot be marked "refunded" by hand any more, only by a real refund.
 
@@ -286,3 +288,17 @@ select cron.schedule('assistant-nudges','0 10,14,18 * * *', $$ select net.http_p
 5. Push to GitHub (Vercel redeploys). No new app build is needed.
 
 **Notes.** Test with Paystack test keys first. Refunds can take up to 10 business days to reach the customer. If Paystack reports "needs attention" (bank details required), complete it in the Paystack dashboard, then press "Mark as paid" on the page. "Check status" re-reads the state from Paystack.
+
+**Seller terms.** The public Terms page (web/app/(store)/terms) now has section 5A "Refunds and sellers" stating the 50/50 split, and section 4 states that refunds cover the item price only (delivery not refunded). Legal review is still advised.
+
+## Update 21: Smarter assistant, smarter Smart Add, screens that respect the phone's buttons
+
+**Crash fixed.** Dragging the floating assistant button threw "Attempting to run JS driven animation on animated node…". The button now uses two separate layers (moving and squashing), so the error is gone.
+
+**Assistant (Ebo).** Now answers like a person: follows "the second one", "something cheaper", "in black" (product cards shown earlier are passed back to it with their ids), replies in the shopper's language when confident, gets straight to the answer, and keeps 30 messages of history instead of 16. It also keeps short saved notes about the shopper (budget, brands, who they shop for) in the new table `assistant_memory`; "Clear" in the chat deletes both the chat and these notes. Default model is now `claude-sonnet-5-5` (more natural, costs more than Haiku). To save money: `supabase secrets set ASSISTANT_MODEL=claude-haiku-5-5`.
+
+**Smart Add.** Reads packaging in any language or script (translates to English), describes the product directly instead of narrating the photo ("printed on the box…" is no longer allowed), and remembers the seller's last 8 listings so brand spelling, categories and spec names stay consistent (never copying facts). Default model is now `claude-sonnet-5-5`; `SMART_ADD_MODEL=claude-haiku-5-5` goes back to the cheaper one.
+
+**Phone buttons and keyboard.** New `KeyboardInset.tsx` measures the phone's navigation bar live: screens sit on the bar when it is there and reach the bottom edge when it is hidden or absent. When the keyboard opens, the whole screen (the chat message bar included) rises just above it, and the tab bar hides while typing. Product page "Add to cart" bar and the seller "Smart Add / Add by hand" buttons lift above the nav bar too.
+
+**Apply.** 1. Run `supabase/migrations/025_assistant_memory.sql`. 2. `supabase functions deploy assistant` and `supabase functions deploy smart-add`. 3. `bash sync-app.sh`, then `npx expo start -c` (JS only, no new build is needed unless a store build is wanted). Test the keyboard and nav bar on a phone with 3-button navigation and one with gestures.

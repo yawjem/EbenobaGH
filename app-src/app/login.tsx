@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '../src/components/Text';
 import { Alert } from '../src/components/Dialog';
 import { router } from 'expo-router';
@@ -38,7 +38,7 @@ export default function Login() {
   const inp = { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 14, marginTop: 10, backgroundColor: '#fff', fontSize: 16 } as const;
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ ...column, maxWidth: 460, padding: 24, paddingTop: 16 }} keyboardShouldPersistTaps="handled">
         <Image source={require('../assets/splash.png')} style={{ width: 150, height: 150, alignSelf: 'center' }} resizeMode="contain" />
         <Text style={{ fontSize: 22, fontWeight: '800', color: colors.navy, textAlign: 'center' }}>Welcome to Ebenoba GH</Text>
@@ -69,7 +69,7 @@ export default function Login() {
           <Button title="Continue browsing" variant="soft" onPress={close} style={{ marginTop: 10, alignSelf: 'stretch' }} />
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

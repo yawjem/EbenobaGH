@@ -1,6 +1,6 @@
 // Report an item that broke in transport. Step by step, with the live-camera photo of the rider holding the broken item.
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Text, TextInput } from '../../src/components/Text';
@@ -57,7 +57,7 @@ export default function ReturnScreen() {
       <View style={{ flex: 1 }}><Text style={{ fontWeight: '800' }}>{title}</Text><Text style={{ color: colors.muted, lineHeight: 19 }}>{text}</Text></View></View>);
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Stack.Screen options={{ title: 'Item broke in transport' }} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <View style={{ padding: 12, borderRadius: radius.md, backgroundColor: colors.goldSoft, marginBottom: 14 }}>
@@ -106,6 +106,6 @@ export default function ReturnScreen() {
         {busy && <ActivityIndicator style={{ display: 'none' }} />}
         <Text style={{ color: colors.muted, fontSize: 12, marginTop: 18, lineHeight: 17 }}>The photo is stored privately and seen only by the shop, Ebenoba GH support and the system that checks the photo. It is used only to decide this return.</Text>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }

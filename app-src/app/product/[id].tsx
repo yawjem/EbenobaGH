@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../../src/lib/supabase';
 import { colors, radius } from '../../src/lib/theme';
 import { ghs } from '../../src/lib/format';
+import { useBottomSpace } from '../../src/components/KeyboardInset';
 import { Button, Empty, Section } from '../../src/components/ui';
 import { ProductCard } from '../../src/components/ProductCard';
 import { useCart } from '../../src/state/cart';
@@ -20,6 +21,7 @@ import { ProductPageSkeleton } from '../../src/components/Skeleton';
 const SLOT_LABEL: Record<string, string> = { in_use: 'Out of the box / in use', box: 'In the box' };
 
 export default function ProductPage() {
+  const { bottom } = useBottomSpace();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useAuth();
   const cart = useCart();
@@ -169,7 +171,7 @@ export default function ProductPage() {
         <View style={{ height: 100 }} />
       </ScrollView>
 
-      <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: 12, backgroundColor: '#fff', borderTopWidth: 1, borderColor: colors.border }}>
+      <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: 12, paddingBottom: 12 + bottom, backgroundColor: '#fff', borderTopWidth: 1, borderColor: colors.border }}>
         <Button title={outOfStock ? 'Out of stock' : 'Add to cart'} disabled={outOfStock} onPress={addToCart} />
       </View>
     </View>

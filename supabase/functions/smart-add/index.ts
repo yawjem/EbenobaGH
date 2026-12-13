@@ -4,7 +4,7 @@
 //
 // Sends the pictures to Claude, which drafts the listing (title, description, category, specs, weight if printed).
 // The seller reviews everything in the product form, and Publish stays disabled until every required field is filled.
-// Secrets: ANTHROPIC_API_KEY (required). SMART_ADD_MODEL (optional, default claude-haiku-5-5; try claude-sonnet-5-5 if accuracy is low).
+// Secrets: ANTHROPIC_API_KEY (required). SMART_ADD_MODEL (optional, default claude-sonnet-5-5, which reads other languages well; set claude-haiku-5-5 to cut cost).
 import { corsHeaders, json } from '../_shared/cors.ts';
 import { adminClient, userFromRequest } from '../_shared/supabase.ts';
 import { MAX_PHOTOS, SYSTEM_PROMPT, allowedUrl, extractJson, isEmpty, sanitize, userContent } from '../_shared/smartadd.ts';
@@ -41,12 +41,13 @@ Deno.serve(async (req) => {
   if (!official && used >= limit) return json({ error: `You have used all ${limit} free Smart Adds this month. You can still add products by hand.`, code: 'limit_reached', used, limit }, 429);
   if (!official && today >= cap) return json({ error: 'Too many Smart Add attempts today. Please try again tomorrow, or add this one by hand.', code: 'daily_cap', used, limit }, 429);
 
-  const [{ data: cats }, { data: brands }] = await Promise.all([
+  const [{ data: cats }, { data: brands }, { data: recent }] = await Promise.all([
     admin.from('categories').select('id,name,parent_id').order('name'),
     admin.from('brands').select('id,name'),
+    admin.from('products').select('title,category_id').eq('shop_id', shop.id).order('created_at', { ascending: false }).limit(8),
   ]);
 
-  const model = Deno.env.get('SMART_ADD_MODEL') ?? 'claude-haiku-5-5';
+  const model = Deno.env.get('SMART_ADD_MODEL') ?? 'claude-sonnet-5-5';
   const record = (status: 'ok' | 'failed' | 'empty', usage?: any) =>
     admin.from('smart_add_usage').insert({ shop_id: shop.id, user_id: user.id, model, status, input_tokens: usage?.input_tokens ?? null, output_tokens: usage?.output_tokens ?? null });
 
@@ -56,7 +57,7 @@ Deno.serve(async (req) => {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST', signal: ctl.signal,
       headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model, max_tokens: 1500, system: SYSTEM_PROMPT, messages: [{ role: 'user', content: userContent(urls as string[], cats ?? []) }] }),
+      body: JSON.stringify({ model, max_tokens: 2000, system: SYSTEM_PROMPT, messages: [{ role: 'user', content: userContent(urls as string[], cats ?? [], (recent ?? []) as any[]) }] }),
     });
     clearTimeout(timer);
     const j: any = await res.json().catch(() => ({}));

@@ -1,11 +1,11 @@
 // POST /functions/v1/assistant   (signed-in shopper; deployed WITH JWT verification)
 // body: { message: string, product_id?: uuid }   -> { reply, cards, remaining }
 // The shopping assistant. Ebenoba pays for each message, so there is a daily limit per shopper (setting assistant_daily_limit).
-// Secrets: ANTHROPIC_API_KEY (required). ASSISTANT_MODEL (optional, default claude-haiku-5-5; claude-sonnet-5-5 sounds more natural but costs more).
+// Secrets: ANTHROPIC_API_KEY (required). ASSISTANT_MODEL (optional, default claude-sonnet-5-5 for natural conversation; set claude-haiku-5-5 to cut cost).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders, json } from '../_shared/cors.ts';
 import { adminClient, userFromRequest } from '../_shared/supabase.ts';
-import { HISTORY, MAX_MESSAGE, SYSTEM_PROMPT, TOOLS, clip, isUuid, num, runAgent, toModelMessages } from '../_shared/assistant.ts';
+import { HISTORY, MAX_MESSAGE, SYSTEM_PROMPT, TOOLS, addNote, clip, isUuid, num, runAgent, toModelMessages, withMemory } from '../_shared/assistant.ts';
 
 const FEED = 'id,title,price,display_price,image_url,in_stock,rating_avg,rating_count,shop_name,category_id';
 
@@ -36,7 +36,13 @@ Deno.serve(async (req) => {
   const used = Number(usage?.messages ?? 0);
   if (used >= limit) return json({ error: `The daily limit of ${limit} assistant messages has been reached. It resets at midnight, and the catalogue can still be browsed as usual.`, code: 'daily_limit', remaining: 0 }, 429);
 
-  const { data: hist } = await admin.from('assistant_messages').select('role,content,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(HISTORY);
+  const { data: hist } = await admin.from('assistant_messages').select('role,content,cards,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(HISTORY);
+  const [{ data: mem }, { data: prof }] = await Promise.all([
+    admin.from('assistant_memory').select('notes').eq('user_id', user.id).maybeSingle(),
+    admin.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
+  ]);
+  let notes: string = mem?.notes ?? '';
+  const system = withMemory(SYSTEM_PROMPT, { notes, firstName: (prof?.full_name ?? '').trim().split(/\s+/)[0] || null, today: new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Accra' }) });
   const past = toModelMessages(((hist ?? []) as any[]).reverse());
   const turn = contextProduct ? `${message}\n\n[The shopper is currently viewing the product with id ${contextProduct}.]` : message;
   const messages = [...past, { role: 'user', content: turn }];
@@ -106,6 +112,13 @@ Deno.serve(async (req) => {
       cards.set(p.id, toCard(p, v, qty));
       return { ok: true, note: 'An "Add to cart" button is now shown to the shopper. Ask them to tap it when ready.' };
     }
+    if (name === 'remember') {
+      const note = clip(a.note, 200);
+      if (!note) return { error: 'Nothing to save.' };
+      notes = addNote(notes, note);
+      await admin.from('assistant_memory').upsert({ user_id: user.id, notes, updated_at: new Date().toISOString() });
+      return { ok: true };
+    }
     if (name === 'my_orders') {
       const lim = Math.min(10, Math.max(1, Math.floor(Number(a.limit) || 5)));
       const { data } = await uc.from('orders').select('id,order_number,status,total,created_at,packages(status,eta_from,eta_to)').eq('buyer_id', user.id).order('created_at', { ascending: false }).limit(lim);
@@ -120,14 +133,14 @@ Deno.serve(async (req) => {
     return { error: 'Unknown tool.' };
   };
 
-  const model = Deno.env.get('ASSISTANT_MODEL') ?? 'claude-haiku-5-5';
+  const model = Deno.env.get('ASSISTANT_MODEL') ?? 'claude-sonnet-5-5';
   const callModel = async (msgs: any[]) => {
     const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 45000);
     try {
       const res = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST', signal: ctl.signal,
         headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-        body: JSON.stringify({ model, max_tokens: 900, system: SYSTEM_PROMPT, tools: TOOLS, messages: msgs }),
+        body: JSON.stringify({ model, max_tokens: 1200, system, tools: TOOLS, messages: msgs }),
       });
       const j: any = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(`Anthropic ${res.status}: ${JSON.stringify(j?.error ?? j).slice(0, 300)}`);
