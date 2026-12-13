@@ -15,6 +15,8 @@ import { Button } from '../src/components/ui';
 import { countryName } from '../src/lib/countries';
 import { column } from '../src/lib/responsive';
 import { Skeleton } from '../src/components/Skeleton';
+import { MapPinPicker, Pin } from '../src/components/MapPinPicker';
+import { addressLine, hasPin, startPoint } from '../src/lib/address';
 
 type Opt = { method: string; method_label: string; kind: string; speed: string; speed_label: string; fee: number; min_days: number; max_days: number; eta_from?: string; eta_to?: string; available?: boolean; reason?: string | null };
 const METHOD_HINT: Record<string, string> = {
@@ -35,7 +37,9 @@ export default function Checkout() {
   const [addresses, setAddresses] = useState<any[]>([]);
   const [addrId, setAddrId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const [f, setF] = useState({ recipient_name: profile?.full_name ?? '', phone: toLocalGh(profile?.phone), region: 'Ashanti', city: '', street: '', landmark: '', digital_address: '', region_text: '' });
+  const [f, setF] = useState({ recipient_name: profile?.full_name ?? '', phone: toLocalGh(profile?.phone), region: 'Ashanti', city: '', town: '', street: '', address_line1: '', address_line2: '', digital_address: '', region_text: '' });
+  const [pin, setPin] = useState<Pin | null>(null);
+  const [picking, setPicking] = useState<null | 'new' | string>(null);   // 'new' = the form, otherwise the id of a saved address that needs a pin
   const [busy, setBusy] = useState(false);
   const [country, setCountry] = useState('GH');
   const [countries, setCountries] = useState<string[]>([]);
@@ -80,21 +84,27 @@ export default function Checkout() {
     let phone = f.phone.trim();
     if (!intl) {
       if (!toE164Gh(f.phone)) return Alert.alert('Check the phone number', 'Use a Ghana mobile number, e.g. 024 412 3456. The rider will call it.');
+      if (!f.town.trim()) return Alert.alert('Town needed', 'Please enter the town or neighbourhood, e.g. Ahodwo or Madina.');
+      if (!f.street.trim()) return Alert.alert('Street name needed', 'Please enter the street name, or the name of the road nearest to the house.');
+      if (!f.address_line1.trim()) return Alert.alert('Address line 1 needed', 'Please enter the house or building number and name, e.g. House 12, Blue gate.');
+      if (!pin) return Alert.alert('Pin your location', 'Tap "Pin my location on the map" and place the pin on your door. This is how the rider finds you.');
     } else {
       phone = phone.replace(/[^\d+]/g, '');
       if (phone.replace(/\D/g, '').length < 7) return Alert.alert('Check the phone number', 'Include the country code, e.g. +44 7700 900123.');
       if (!f.street.trim()) return Alert.alert('Street address needed', 'Couriers need the full street address.');
     }
     const { region_text, ...rest } = f;
-    const { data, error } = await supabase.from('addresses').insert({ ...rest, phone, country_code: country, region: intl ? (region_text || f.city) : f.region, user_id: session!.user.id, is_default: addresses.length === 0 }).select().single();
+    const { data, error } = await supabase.from('addresses').insert({ ...rest, phone, country_code: country, landmark: rest.address_line2 || null, lat: intl ? null : pin?.lat ?? null, lng: intl ? null : pin?.lng ?? null, pin_accuracy_m: intl ? null : pin?.accuracy ?? null, region: intl ? (region_text || f.city) : f.region, user_id: session!.user.id, is_default: addresses.length === 0 }).select().single();
     if (error) return Alert.alert('Could not save address', error.message);
     // Keep a phone on the profile so shipping SMS reach people who signed up with email.
     if (!intl && !profile?.phone) await supabase.from('profiles').update({ phone: toE164Gh(f.phone) }).eq('id', session!.user.id);
-    setAdding(false); setAddrId(data.id); load();
+    setAdding(false); setPin(null); setAddrId(data.id); load();
   };
 
   const pay = async () => {
     if (!addrId) return Alert.alert('Delivery address needed', 'Choose or add a delivery address first.');
+    const sel = addresses.find((a) => a.id === addrId);
+    if (sel && sel.country_code === 'GH' && !hasPin(sel)) return Alert.alert('Pin this address on the map', 'The rider needs the exact spot. Tap "Pin this address on the map" under the address.');
     if (!chosen) return Alert.alert('How would you like it delivered?', 'Pick a delivery method and a delivery time.');
     setBusy(true);
     // The server re-prices the cart, calculates delivery per package, creates the order
@@ -120,7 +130,11 @@ export default function Checkout() {
         <Pressable key={a.id} onPress={() => setAddrId(a.id)} style={{ marginTop: 8, padding: 12, borderRadius: radius.md, borderWidth: 1.5,
           borderColor: addrId === a.id ? colors.primary : colors.border, backgroundColor: addrId === a.id ? colors.blush : '#fff' }}>
           <Text style={{ fontWeight: '700' }}>{a.recipient_name} · {a.phone}</Text>
-          <Text style={{ color: colors.muted }}>{[a.street, a.landmark, a.city, a.region, a.country_code !== 'GH' ? countryName(a.country_code) : null].filter(Boolean).join(', ')}</Text>
+          <Text style={{ color: colors.muted }}>{addressLine(a, a.country_code !== 'GH' ? countryName(a.country_code) : null)}</Text>
+          {!!a.address_line2 && <Text style={{ color: colors.muted, fontStyle: 'italic', marginTop: 2 }}>{a.address_line2}</Text>}
+          {a.country_code === 'GH' && (hasPin(a)
+            ? <Text style={{ color: colors.tealText, fontSize: 12, marginTop: 4 }}>📍 Pinned on the map</Text>
+            : <Pressable onPress={() => setPicking(a.id)} style={{ marginTop: 6 }}><Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13 }}>📍 Pin this address on the map (needed for delivery)</Text></Pressable>)}
         </Pressable>))}
       {!adding && <Button title="Add new address" variant="soft" onPress={() => setAdding(true)} style={{ marginTop: 10 }} />}
       {adding && (
@@ -140,10 +154,20 @@ export default function Checkout() {
               <Pressable key={r} onPress={() => setF({ ...f, region: r })} style={{ paddingHorizontal: 12, paddingVertical: 8, marginRight: 8, borderRadius: radius.pill, backgroundColor: f.region === r ? colors.primary : colors.blush }}>
                 <Text style={{ color: f.region === r ? '#fff' : colors.deep }}>{r}</Text></Pressable>))}
           </ScrollView>)}
-          <TextInput placeholder="City / town" style={inp} value={f.city} onChangeText={(v) => setF({ ...f, city: v })} />
-          <TextInput placeholder="Street / house no." style={inp} value={f.street} onChangeText={(v) => setF({ ...f, street: v })} />
-          <TextInput placeholder="Landmark (optional)" style={inp} value={f.landmark} onChangeText={(v) => setF({ ...f, landmark: v })} />
+          <TextInput placeholder={intl ? 'City' : 'City (e.g. Kumasi)'} style={inp} value={f.city} onChangeText={(v) => setF({ ...f, city: v })} />
+          {!intl && <TextInput placeholder="Town / neighbourhood (e.g. Ahodwo)" style={inp} value={f.town} onChangeText={(v) => setF({ ...f, town: v })} />}
+          <TextInput placeholder={intl ? 'Street address' : 'Street name'} style={inp} value={f.street} onChangeText={(v) => setF({ ...f, street: v })} />
+          {!intl && <TextInput placeholder="Address line 1: house / building number and name" style={inp} value={f.address_line1} onChangeText={(v) => setF({ ...f, address_line1: v })} />}
+          {!intl && <TextInput placeholder="Address line 2 (optional): describe where you are, with the nearest landmarks" multiline style={{ ...inp, minHeight: 72, textAlignVertical: 'top' }} value={f.address_line2} onChangeText={(v) => setF({ ...f, address_line2: v })} />}
           {!intl && <TextInput placeholder="Ghana Post digital address (optional)" autoCapitalize="characters" style={inp} value={f.digital_address} onChangeText={(v) => setF({ ...f, digital_address: v })} />}
+          {!intl && (
+            <Pressable onPress={() => setPicking('new')} style={{ marginTop: 10, padding: 12, borderRadius: radius.md, borderWidth: 1.5, borderColor: pin ? colors.navy : colors.primary, backgroundColor: pin ? colors.navySoft : colors.blush, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Ionicons name={pin ? 'checkmark-circle' : 'location'} size={22} color={pin ? colors.navy : colors.primary} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '700', color: colors.deep }}>{pin ? 'Location pinned on the map' : 'Pin my location on the map'}</Text>
+                <Text style={{ color: colors.muted, fontSize: 12 }}>{pin ? 'Tap to change the pin.' : 'Required. The rider sees this exact spot.'}</Text>
+              </View>
+            </Pressable>)}
           <Button title="Save address" onPress={saveAddress} style={{ marginTop: 12 }} />
         </View>)}
 
@@ -192,6 +216,13 @@ export default function Checkout() {
         <Text style={{ flex: 1, color: colors.tealText, fontWeight: '600' }}>Secure payment with MTN MoMo, Telecel Cash, AT Money or card.</Text>
       </View>
       <Button title={chosen ? `Pay ${ghs(subtotal + chosen.fee)}` : 'Pay now'} disabled={!chosen} loading={busy} onPress={pay} style={{ marginTop: 16 }} />
+      <MapPinPicker visible={picking !== null} start={startPoint(picking && picking !== 'new' ? addresses.find((a) => a.id === picking)?.region : f.region, picking && picking !== 'new' ? addresses.find((a) => a.id === picking)?.city : f.city)}
+        initial={picking === 'new' ? pin : null} onCancel={() => setPicking(null)}
+        onConfirm={async (p) => {
+          const target = picking; setPicking(null);
+          if (target === 'new') setPin(p);
+          else if (target) { const { error } = await supabase.from('addresses').update({ lat: p.lat, lng: p.lng, pin_accuracy_m: p.accuracy ?? null }).eq('id', target); if (error) Alert.alert('Could not save the pin', error.message); else load(); }
+        }} />
     </ScrollView>
   );
 }

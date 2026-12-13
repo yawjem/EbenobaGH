@@ -1,4 +1,5 @@
 'use client';
+import { addressLine, hasPin } from '@/lib/address';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -41,7 +42,7 @@ export default function Account() {
         {addresses.map((a) => (
           <div key={a.id} className="st-line" style={{ alignItems: 'center' }}>
             <div className="st-line-main"><b>{a.recipient_name} · {a.phone}</b>{a.is_default && <span className="badge ok" style={{ marginLeft: 8 }}>Default</span>}
-              <div className="muted">{[a.street, a.landmark, a.city, a.region, a.country_code !== 'GH' ? countryName(a.country_code) : null].filter(Boolean).join(', ')}</div></div>
+              <div className="muted">{addressLine(a, a.country_code !== 'GH' ? countryName(a.country_code) : null)}</div>{a.address_line2 && <div className="muted small" style={{ fontStyle: 'italic' }}>{a.address_line2}</div>}{a.country_code === 'GH' && <div className="small" style={{ color: hasPin(a) ? '#1a6b5a' : '#b00' }}>{hasPin(a) ? '📍 Pinned on the map' : 'Not pinned. Pin it at checkout.'}</div>}</div>
             {!a.is_default && <button className="btn soft sm" onClick={async () => { await supabase.from('addresses').update({ is_default: false }).eq('user_id', profile.id); await supabase.from('addresses').update({ is_default: true }).eq('id', a.id); loadAddr(); }}>Make default</button>}
             <button className="btn ghost sm" onClick={async () => { if (!confirm('Delete this address?')) return; const { error } = await supabase.from('addresses').delete().eq('id', a.id); if (error) flash('This address is used by an order and cannot be deleted.'); loadAddr(); }}>Delete</button>
           </div>))}

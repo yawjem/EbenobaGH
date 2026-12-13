@@ -302,3 +302,16 @@ select cron.schedule('assistant-nudges','0 10,14,18 * * *', $$ select net.http_p
 **Phone buttons and keyboard.** New `KeyboardInset.tsx` measures the phone's navigation bar live: screens sit on the bar when it is there and reach the bottom edge when it is hidden or absent. When the keyboard opens, the whole screen (the chat message bar included) rises just above it, and the tab bar hides while typing. Product page "Add to cart" bar and the seller "Smart Add / Add by hand" buttons lift above the nav bar too.
 
 **Apply.** 1. Run `supabase/migrations/025_assistant_memory.sql`. 2. `supabase functions deploy assistant` and `supabase functions deploy smart-add`. 3. `bash sync-app.sh`, then `npx expo start -c` (JS only, no new build is needed unless a store build is wanted). Test the keyboard and nav bar on a phone with 3-button navigation and one with gestures.
+
+## Update 23: Precise delivery addresses with a map pin
+
+**What customers enter (Ghana):** Region, City, Town / neighbourhood, Street name, Address line 1 (house or building number and name), Address line 2 (optional: describe where they are with the nearest landmarks), optional Ghana Post digital address, and a **map pin**. The pin is required: a full-screen OpenStreetMap map with a fixed red pin; the customer drags the map until the pin is on the door, or taps "Use my current location" and then adjusts. The pin only counts once the map is zoomed in to street level. Existing addresses without a pin show "Pin this address on the map (needed for delivery)" at checkout, and payment is blocked until it is pinned. International addresses keep the simple form.
+
+**What the rider sees (website, Rider page):** every field in a table, the landmark description, the pinned coordinates, a small map with the marker, a "Navigate to the pin" button (opens Google Maps directions to the exact point) and Call. If an old order has no pin the rider is told to call the customer. Admin → Order detail also shows the details and an "Open pinned location" link.
+
+**Apply.**
+1. Run `supabase/migrations/026_address_details.sql` (adds the new columns and makes new orders carry them; safe to run twice).
+2. Push the web changes to GitHub (Vercel redeploys).
+3. App: `bash sync-app.sh`, then in `app-src/ebenoba-app` run `npx expo install react-native-webview expo-location`, copy `app-src/app.json` over the app's `app.json` (location permission text), and **make a new app build** (two new native modules).
+
+**Notes.** The map uses the free OpenStreetMap tile server, which is fine for launch. Heavy traffic needs a paid tile provider (MapTiler, Mapbox, Stadia) and one changed URL in `MapPinPicker` (app and web). Region and city only decide where the map first opens (a small list of Ghana cities is built in; the rest fall back to the regional capital). Privacy policy: location pins are collected as part of the delivery address, which the policy already covers.

@@ -1,4 +1,6 @@
 'use client';
+import { MapPinPicker, Pin } from '@/components/MapPinPicker';
+import { addressLine, hasPin, startPoint } from '@/lib/address';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
@@ -21,7 +23,10 @@ export default function Checkout() {
   const [adding, setAdding] = useState(false);
   const [country, setCountry] = useState('GH');
   const [countries, setCountries] = useState<string[]>([]);
-  const [f, setF] = useState({ recipient_name: '', phone: '', region: 'Ashanti', city: '', street: '', landmark: '', digital_address: '', region_text: '' });
+  const [f, setF] = useState({ recipient_name: '', phone: '', region: 'Ashanti', city: '', town: '', street: '', address_line1: '', address_line2: '', digital_address: '', region_text: '' });
+  const [pin, setPin] = useState<Pin | null>(null);
+  const [pinFor, setPinFor] = useState<string | null>(null);   // id of a saved address being pinned
+  const [tmpPin, setTmpPin] = useState<Pin | null>(null);
   const [opts, setOpts] = useState<Opt[] | null>(null);
   const [method, setMethod] = useState<string | null>(null);
   const [speed, setSpeed] = useState<string | null>(null);
@@ -65,22 +70,30 @@ export default function Checkout() {
     setErr(null);
     if (!f.recipient_name.trim() || !f.phone.trim() || !f.city.trim()) return setErr('Please add the name, phone number and city so the order can be delivered.');
     let phone = f.phone.trim();
-    if (!intl) { if (!toE164Gh(f.phone)) return setErr('Use a Ghana mobile number, e.g. 024 412 3456. The rider will call it.'); }
+    if (!intl) {
+      if (!toE164Gh(f.phone)) return setErr('Use a Ghana mobile number, e.g. 024 412 3456. The rider will call it.');
+      if (!f.town.trim()) return setErr('Please enter the town or neighbourhood, e.g. Ahodwo or Madina.');
+      if (!f.street.trim()) return setErr('Please enter the street name, or the road nearest to the house.');
+      if (!f.address_line1.trim()) return setErr('Please enter address line 1: the house or building number and name, e.g. House 12, Blue gate.');
+      if (!pin) return setErr('Please pin your location on the map. This is how the rider finds you.');
+    }
     else {
       phone = phone.replace(/[^\d+]/g, '');
       if (phone.replace(/\D/g, '').length < 7) return setErr('Include the country code in the phone number, e.g. +44 7700 900123.');
       if (!f.street.trim()) return setErr('Couriers need the full street address.');
     }
     const { region_text, ...rest } = f;
-    const { data, error } = await supabase.from('addresses').insert({ ...rest, phone, country_code: country, region: intl ? (region_text || f.city) : f.region, user_id: session!.user.id, is_default: addresses.length === 0 }).select().single();
+    const { data, error } = await supabase.from('addresses').insert({ ...rest, phone, country_code: country, landmark: rest.address_line2 || null, lat: intl ? null : pin?.lat ?? null, lng: intl ? null : pin?.lng ?? null, pin_accuracy_m: intl ? null : pin?.accuracy ?? null, region: intl ? (region_text || f.city) : f.region, user_id: session!.user.id, is_default: addresses.length === 0 }).select().single();
     if (error) return setErr('Could not save the address: ' + error.message);
     if (!intl && !profile?.phone) await supabase.from('profiles').update({ phone: toE164Gh(f.phone) }).eq('id', session!.user.id);
-    setAdding(false); setAddrId(data.id); loadAddresses();
+    setAdding(false); setPin(null); setAddrId(data.id); loadAddresses();
   };
 
   const pay = async () => {
     setErr(null);
     if (!addrId) return setErr('Choose or add a delivery address first.');
+    const sel = addresses.find((a) => a.id === addrId);
+    if (sel && sel.country_code === 'GH' && !hasPin(sel)) return setErr('Please pin this address on the map first. The rider needs the exact spot.');
     if (!chosen) return setErr('Pick a delivery method and a delivery time.');
     setBusy(true);
     // The server re-prices the cart, works out delivery per package, creates the order and returns the Paystack payment page.
@@ -108,9 +121,23 @@ export default function Checkout() {
           <div className="st-box">
             <h2>Delivery address</h2>
             {addresses.map((a) => (
-              <button key={a.id} className={`st-pick ${addrId === a.id ? 'on' : ''}`} onClick={() => setAddrId(a.id)}>
-                <b>{a.recipient_name} · {a.phone}</b><div className="muted">{[a.street, a.landmark, a.city, a.region, a.country_code !== 'GH' ? countryName(a.country_code) : null].filter(Boolean).join(', ')}</div>
-              </button>))}
+              <div key={a.id}>
+                <button className={`st-pick ${addrId === a.id ? 'on' : ''}`} onClick={() => setAddrId(a.id)}>
+                  <b>{a.recipient_name} · {a.phone}</b>
+                  <div className="muted">{addressLine(a, a.country_code !== 'GH' ? countryName(a.country_code) : null)}</div>
+                  {a.address_line2 && <div className="muted small" style={{ fontStyle: 'italic' }}>{a.address_line2}</div>}
+                  {a.country_code === 'GH' && hasPin(a) && <div className="small" style={{ color: '#1a6b5a' }}>📍 Pinned on the map</div>}
+                </button>
+                {a.country_code === 'GH' && !hasPin(a) && pinFor !== a.id && <button className="btn soft sm" style={{ margin: '4px 0 8px' }} onClick={() => { setPinFor(a.id); setTmpPin(null); }}>📍 Pin this address on the map (needed for delivery)</button>}
+                {pinFor === a.id && (
+                  <div style={{ marginBottom: 10 }}>
+                    <MapPinPicker start={startPoint(a.region, a.city)} value={tmpPin} onChange={setTmpPin} />
+                    <div style={{ marginTop: 8 }}>
+                      <button className="btn sm" disabled={!tmpPin} onClick={async () => { if (!tmpPin) return; const { error } = await supabase.from('addresses').update({ lat: tmpPin.lat, lng: tmpPin.lng, pin_accuracy_m: tmpPin.accuracy ?? null }).eq('id', a.id); if (error) setErr('Could not save the pin: ' + error.message); else { setPinFor(null); loadAddresses(); } }}>Save this pin</button>
+                      <button className="btn ghost sm" style={{ marginLeft: 8 }} onClick={() => setPinFor(null)}>Cancel</button>
+                    </div>
+                  </div>)}
+              </div>))}
             {!adding && <button className="btn soft" style={{ marginTop: 10 }} onClick={() => setAdding(true)}>Add a new address</button>}
             {adding && (
               <div className="st-form">
@@ -121,10 +148,13 @@ export default function Checkout() {
                 <input placeholder={intl ? 'Phone with country code (e.g. +44 7700 900123)' : 'Phone (e.g. 024 412 3456)'} inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
                 {intl ? <input placeholder="State / province (optional)" value={f.region_text} onChange={(e) => setF({ ...f, region_text: e.target.value })} />
                   : <select value={f.region} onChange={(e) => setF({ ...f, region: e.target.value })}>{REGIONS.map((r) => <option key={r}>{r}</option>)}</select>}
-                <input placeholder="City / town" value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} />
-                <input placeholder="Street / house no." value={f.street} onChange={(e) => setF({ ...f, street: e.target.value })} />
-                <input placeholder="Landmark (optional)" value={f.landmark} onChange={(e) => setF({ ...f, landmark: e.target.value })} />
+                <input placeholder={intl ? 'City' : 'City (e.g. Kumasi)'} value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} />
+                {!intl && <input placeholder="Town / neighbourhood (e.g. Ahodwo)" value={f.town} onChange={(e) => setF({ ...f, town: e.target.value })} />}
+                <input placeholder={intl ? 'Street address' : 'Street name'} value={f.street} onChange={(e) => setF({ ...f, street: e.target.value })} />
+                {!intl && <input placeholder="Address line 1: house / building number and name" value={f.address_line1} onChange={(e) => setF({ ...f, address_line1: e.target.value })} />}
+                {!intl && <textarea rows={3} placeholder="Address line 2 (optional): describe where you are, with the nearest landmarks" value={f.address_line2} onChange={(e) => setF({ ...f, address_line2: e.target.value })} />}
                 {!intl && <input placeholder="Ghana Post digital address (optional)" value={f.digital_address} onChange={(e) => setF({ ...f, digital_address: e.target.value.toUpperCase() })} />}
+                {!intl && <MapPinPicker start={startPoint(f.region, f.city)} value={pin} onChange={setPin} />}
                 <div><button className="btn" onClick={saveAddress}>Save address</button>{addresses.length > 0 && <button className="btn ghost" style={{ marginLeft: 8 }} onClick={() => setAdding(false)}>Cancel</button>}</div>
               </div>)}
           </div>

@@ -10,7 +10,6 @@ echo "Runnable app folder: $APP"
 cp -r app-src/app/.    "$APP/app/"
 cp -r app-src/src/.    "$APP/src/"
 cp -r app-src/assets/. "$APP/assets/"
-[ -f app-src/eas.json ] && [ ! -f "$APP/eas.json" ] && cp app-src/eas.json "$APP/eas.json" && echo "Added eas.json."
 echo "Copied app, src and assets."
 for f in app/login.tsx src/components/Skeleton.tsx src/lib/oauth.ts; do
   [ -f "$APP/$f" ] && echo "OK      $APP/$f" || echo "MISSING $APP/$f"
@@ -22,4 +21,9 @@ if ! grep -q '"@expo-google-fonts/poppins"' "$APP/package.json"; then
   echo "!! One-time install needed (fonts). Run:   cd $APP   then   npx expo install expo-font @expo-google-fonts/inter @expo-google-fonts/poppins"
 fi
 echo
+if ! grep -q '"react-native-webview"' "$APP/package.json" || ! grep -q '"expo-location"' "$APP/package.json"; then
+  echo
+  echo "!! One-time install needed (map pin for addresses). Run:   cd $APP   then   npx expo install react-native-webview expo-location"
+  echo "   Also copy app-src/app.json over $APP/app.json (it adds the location permission text), then make a new app build."
+fi
 echo "Now run:   cd $APP   then   npx expo install expo-linking   then   npx expo start -c"

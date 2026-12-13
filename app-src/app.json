@@ -13,7 +13,7 @@
       "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "backgroundColor": "#FFFFFF" }
     },
     "ios": { "bundleIdentifier": "com.ebenoba.app", "supportsTablet": false },
-    "plugins": ["expo-router", ["expo-notifications", { "color": "#D50100" }], ["expo-image-picker", { "photosPermission": "Ebenoba GH needs your photos so you can add pictures of your shop and products.", "cameraPermission": "Ebenoba GH needs the camera to take pictures of products, and to photograph an item that broke in transport." }]],
+    "plugins": ["expo-router", ["expo-location", { "locationWhenInUsePermission": "Ebenoba GH uses your location only to pin your delivery address on the map, so the rider can find you." }], ["expo-notifications", { "color": "#D50100" }], ["expo-image-picker", { "photosPermission": "Ebenoba GH needs your photos so you can add pictures of your shop and products.", "cameraPermission": "Ebenoba GH needs the camera to take pictures of products, and to photograph an item that broke in transport." }]],
     "experiments": { "typedRoutes": false }
   }
 }

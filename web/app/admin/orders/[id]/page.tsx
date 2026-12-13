@@ -1,4 +1,5 @@
 'use client';
+import { addressLine, hasPin, mapLink } from '@/lib/address';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -80,7 +81,7 @@ export default function OrderDetail() {
       <div className="grid g3" style={{ marginBottom: 16 }}>
         <div className="card"><h2>Customer</h2><b>{order.buyer?.full_name || '—'}</b><div>{order.buyer?.phone}</div><div className="muted">{order.buyer?.email}</div></div>
         <div className="card"><h2>Deliver to</h2><b>{ship(order).recipient_name || ship(order).name}</b> · {ship(order).phone}
-          <div>{[ship(order).street, ship(order).landmark, ship(order).city, ship(order).region].filter(Boolean).join(', ')}</div>
+          <div>{addressLine(ship(order))}</div>{(ship(order).address_line2 || ship(order).landmark) && <div className="muted">{ship(order).address_line2 || ship(order).landmark}</div>}{hasPin(ship(order)) && <div><a href={mapLink(ship(order))} target="_blank" rel="noreferrer">📍 Open pinned location</a></div>}
           {ship(order).digital_address && <div className="muted">GPS: {ship(order).digital_address}</div>}</div>
         <div className="card"><h2>Payment</h2><div className="row"><Badge s={order.status} /><b>{money(order.total)}</b></div>
           <div className="muted small">Items {money(order.subtotal)} · Delivery {money(order.delivery_total)}</div>

@@ -1,4 +1,5 @@
 'use client';
+import { addressLine, hasPin, mapLink } from '@/lib/address';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { signOut, useRequireRole } from '@/lib/auth';
@@ -89,7 +90,8 @@ export default function RiderHome() {
 
         {shown.map((p) => {
           const s = p.ship_to ?? {};
-          const addr = [s.street, s.landmark, s.city, s.region].filter(Boolean).join(', ');
+          const addr = addressLine(s);
+          const pinned = hasPin(s);
           const phone = s.phone as string | undefined;
           return (
             <div key={p.id} className="card" style={{ marginBottom: 12 }}>
@@ -97,11 +99,21 @@ export default function RiderHome() {
               <div className="muted small">Package {p.package_index} · pick up from <b>{p.shops?.name}</b>{p.shops?.city ? `, ${p.shops.city}` : ''}{p.shops?.phone ? ` · ${p.shops.phone}` : ''}</div>
 
               <div style={{ margin: '12px 0', padding: 12, background: 'var(--surface)', borderRadius: 10 }}>
-                <div><b>{s.recipient_name || s.name}</b></div><div>{addr || 'No address'}</div>
-                {s.digital_address && <div className="muted small">GPS: {s.digital_address}</div>}
+                <div><b>{s.recipient_name || s.name}</b></div>
+                <table className="small" style={{ marginTop: 6, borderCollapse: 'collapse' }}><tbody>
+                  {([['Region', s.region], ['City', s.city], ['Town', s.town], ['Street', s.street], ['Address 1', s.address_line1], ['Landmarks / directions', s.address_line2 || s.landmark]] as [string, string][]).filter(([, v]) => v).map(([k, v]) => (
+                    <tr key={k}><td className="muted" style={{ paddingRight: 10, verticalAlign: 'top', whiteSpace: 'nowrap' }}>{k}</td><td><b>{v}</b></td></tr>))}
+                </tbody></table>
+                {!addr && <div>No address</div>}
+                {s.digital_address && <div className="muted small">Ghana Post GPS: {s.digital_address}</div>}
+                {pinned
+                  ? <div className="muted small" style={{ marginTop: 6 }}>📍 Customer pinned the exact spot ({Number(s.lat).toFixed(5)}, {Number(s.lng).toFixed(5)}){s.pin_accuracy_m ? ` · phone accuracy about ${Math.round(s.pin_accuracy_m)} m` : ''}</div>
+                  : <div className="small" style={{ marginTop: 6, color: '#b00' }}>No map pin for this order. Call the customer for directions.</div>}
+                {pinned && <iframe title="Delivery spot" loading="lazy" style={{ width: '100%', height: 200, border: 0, borderRadius: 10, marginTop: 8 }}
+                  src={`https://www.openstreetmap.org/export/embed.html?bbox=${Number(s.lng) - 0.004}%2C${Number(s.lat) - 0.003}%2C${Number(s.lng) + 0.004}%2C${Number(s.lat) + 0.003}&layer=mapnik&marker=${s.lat}%2C${s.lng}`} />}
                 <div className="row" style={{ marginTop: 8 }}>
                   {phone && <a className="btn soft sm" href={`tel:${phone}`}>📞 Call {phone}</a>}
-                  {addr && <a className="btn soft sm" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.digital_address || addr)}`}>🧭 Navigate</a>}
+                  {(pinned || addr) && <a className="btn soft sm" target="_blank" rel="noreferrer" href={mapLink(s)}>🧭 {pinned ? 'Navigate to the pin' : 'Navigate'}</a>}
                 </div>
               </div>
 
