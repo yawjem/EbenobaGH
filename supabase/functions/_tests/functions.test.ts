@@ -856,3 +856,92 @@ describe('returns: damaged in transport (update 19)', () => {
     expect(messageFor('seller_return_requested', {})!.channels).toEqual(['push']);
   });
 });
+
+describe('refunds through Paystack (update 20)', () => {
+  const RET = '66666666-6666-4666-8666-666666666666', RID = '77777777-7777-4777-8777-777777777777';
+  const started = { ok: true, refund_id: RID, reference: 'eb-rf-abc12345-1', amount: 120, transaction: 'EB-PAY-1', buyer_id: 'b1' };
+  const send = (h: any, body: any = { action: 'send', return_id: RET, amount: 120, bearer: 'platform' }, auth = 'Bearer jwt') =>
+    h(new Request('http://x', { method: 'POST', body: JSON.stringify(body), headers: { Authorization: auth } }));
+  const asAdmin = () => { env.PAYSTACK_SECRET_KEY = 'sk_test_x'; state.results['profiles:select'] = { data: { role: 'admin' }, error: null }; state.rpc['_start_refund'] = { data: started, error: null }; };
+  const finished = () => state.calls.filter((c: any) => c.rpc === '_finish_refund').map((c: any) => c.args);
+  const created = (status: string, extra: any = {}) => ({ status: 200, body: { status: true, message: 'Refund has been queued for processing', data: { id: 4242, status, expected_at: '2026-12-20T00:00:00Z', ...extra } } });
+
+  test('status mapping and wording', async () => {
+    const { mapRefundStatus, friendlyRefundFailure } = await import('../_shared/refunds.ts');
+    expect(['pending', 'processing', 'processed', 'failed', 'needs-attention', 'whatever'].map(mapRefundStatus)).toEqual(['processing', 'processing', 'succeeded', 'failed', 'needs_attention', 'processing']);
+    expect(friendlyRefundFailure('Insufficient balance')).toContain('balance is too low');
+    expect(/\b(we|our|us)\b/i.test(friendlyRefundFailure('x'))).toBe(false);
+  });
+
+  test('only a signed-in admin can send a refund', async () => {
+    const h = await load('../refunds/index.ts');
+    expect((await send(h, undefined as any, '')).status).toBe(401);
+    state.results['profiles:select'] = { data: { role: 'seller' }, error: null }; env.PAYSTACK_SECRET_KEY = 'sk';
+    expect((await send(h)).status).toBe(403);
+    expect(state.calls.some((c: any) => c.rpc === '_start_refund')).toBe(false); expect(state.fetches.length).toBe(0);
+  });
+
+  test('send: asks Paystack for the saved payment reference, in pesewas, with our reference; processed = refunded', async () => {
+    const h = await load('../refunds/index.ts'); asAdmin();
+    state.fetchMap['/refund'] = created('processed');
+    const j: any = await (await send(h, { action: 'send', return_id: RET, amount: 120, bearer: 'seller', note: 'handle snapped' })).json();
+    expect(j).toMatchObject({ ok: true, status: 'succeeded' });
+    const call = state.fetches.find((x: any) => x.url.endsWith('/refund'));
+    expect(call.body).toMatchObject({ transaction: 'EB-PAY-1', amount: 12000, currency: 'GHS', reference: 'eb-rf-abc12345-1' });
+    expect(state.calls.find((c: any) => c.rpc === '_start_refund').args).toMatchObject({ p_return: RET, p_amount: 120, p_bearer: 'seller', p_manual: false });
+    expect(finished()[0]).toMatchObject({ p_id: RID, p_state: 'succeeded', p_paystack_id: '4242' });
+  });
+
+  test('send: pending/processing keeps waiting for the webhook', async () => {
+    const h = await load('../refunds/index.ts'); asAdmin(); state.fetchMap['/refund'] = created('pending');
+    expect((await (await send(h)).json() as any).status).toBe('processing');
+    expect(finished()[0]).toMatchObject({ p_state: 'processing', p_paystack_status: 'pending', p_paystack_id: '4242' });
+  });
+
+  test('send: Paystack refuses -> failed with a plain reason; the caller cannot change the payment or limits', async () => {
+    const h = await load('../refunds/index.ts'); asAdmin(); state.fetchMap['/refund'] = { status: 400, body: { status: false, message: 'Insufficient balance' } };
+    const j: any = await (await send(h, { action: 'send', return_id: RET, amount: 120, bearer: 'platform', transaction: 'EVIL', payment_id: 'x' })).json();
+    expect(j.ok).toBe(false); expect(j.error).toContain('balance is too low');
+    expect(finished()[0]).toMatchObject({ p_state: 'failed' });
+    expect(state.fetches[0].body.transaction).toBe('EB-PAY-1');
+  });
+
+  test('send: database refusals (too much, already refunded, not approved) never reach Paystack', async () => {
+    const h = await load('../refunds/index.ts'); asAdmin();
+    for (const [code, status] of [['too_much', 409], ['already_refunded', 409], ['bad_status', 409], ['bad_amount', 400]] as const) {
+      state.rpc['_start_refund'] = { data: { ok: false, code, max: 50 }, error: null };
+      const r = await send(h); expect(r.status).toBe(status); expect((await r.json() as any).code).toBe(code);
+    }
+    expect(state.fetches.length).toBe(0);
+  });
+
+  test('send: no answer from Paystack -> stays processing, not retried, admin told what to do', async () => {
+    const h = await load('../refunds/index.ts'); asAdmin();
+    const real = globalThis.fetch; (globalThis as any).fetch = async () => { throw new Error('timeout'); };
+    try { const r = await send(h); expect(r.status).toBe(202); expect((await r.json() as any).pending).toBe(true); } finally { globalThis.fetch = real; }
+    expect(finished().length).toBe(0);
+  });
+
+  test('sync: asks Paystack by its refund number and records the answer', async () => {
+    const h = await load('../refunds/index.ts'); asAdmin();
+    state.results['refunds:select'] = { data: { id: RID, paystack_refund_id: '4242', status: 'processing', method: 'paystack' }, error: null };
+    state.fetchMap['/refund/4242'] = { status: 200, body: { status: true, data: { id: 4242, status: 'failed' } } };
+    const j: any = await (await send(h, { action: 'sync', refund_id: RID })).json();
+    expect(j.status).toBe('failed'); expect(finished()[0]).toMatchObject({ p_state: 'failed' });
+  });
+
+  test('webhook: a refund event is re-checked with Paystack and applied; strangers are ignored', async () => {
+    const h = await load('../paystack-webhook/index.ts');
+    const body = JSON.stringify({ event: 'refund.processed', data: { refund_reference: 'eb-rf-abc12345-1', status: 'processed' } });
+    state.results['refunds:select'] = { data: { id: RID, paystack_refund_id: '4242', status: 'processing' }, error: null };
+    state.fetchMap['/refund/4242'] = { status: 200, body: { data: { id: 4242, status: 'processed' } } };
+    expect((await h(new Request('http://x', { method: 'POST', body, headers: { 'x-paystack-signature': sign(body) } }))).status).toBe(200);
+    expect(finished()[0]).toMatchObject({ p_id: RID, p_state: 'succeeded' });
+    // a refund that is not ours
+    state.calls.length = 0; state.results['refunds:select'] = { data: null, error: null };
+    expect((await h(new Request('http://x', { method: 'POST', body, headers: { 'x-paystack-signature': sign(body) } }))).status).toBe(200);
+    expect(finished().length).toBe(0);
+    // bad signature
+    expect((await h(new Request('http://x', { method: 'POST', body, headers: { 'x-paystack-signature': 'bad' } }))).status).toBe(401);
+  });
+});

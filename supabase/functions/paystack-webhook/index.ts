@@ -7,6 +7,7 @@
 // underpayments and flags the order for review.
 import { adminClient } from '../_shared/supabase.ts';
 import { fromPesewas, verifySignature } from '../_shared/paystack.ts';
+import { mapRefundStatus } from '../_shared/refunds.ts';
 
 const ok = (msg = 'ok') => new Response(msg, { status: 200 });
 
@@ -21,6 +22,7 @@ Deno.serve(async (req) => {
   let evt: any;
   try { evt = JSON.parse(raw); } catch { return new Response('bad json', { status: 400 }); }
   if (/^transfer\.(success|failed|reversed)$/.test(evt.event ?? '')) return handleTransfer(evt, secret);
+  if (/^refund\.(pending|processing|needs-attention|failed|processed)$/.test(evt.event ?? '')) return handleRefund(evt, secret);
   if (evt.event !== 'charge.success') return ok('ignored');
 
   const reference: string | undefined = evt.data?.reference;
@@ -74,5 +76,24 @@ async function handleTransfer(evt: any, secret: string) {
   const st = String((await vr.json())?.data?.status ?? '');
   if (st === 'success') await admin.rpc('_finish_payout', { p_id: p.id, p_ok: true, p_reason: null, p_reference: reference });
   else if (st === 'failed' || st === 'reversed') await admin.rpc('_finish_payout', { p_id: p.id, p_ok: false, p_reason: st === 'reversed' ? 'The money came back from the seller\'s account (wrong details, or a full or inactive wallet). Check their details, then retry.' : 'Paystack could not complete the transfer.', p_reference: null });
+  return ok();
+}
+
+
+// A refund to a customer moved on at Paystack. We re-check it with Paystack and use THEIR status.
+async function handleRefund(evt: any, secret: string) {
+  const reference: string | undefined = evt.data?.refund_reference ?? evt.data?.reference;
+  if (!reference) return ok('no reference');
+  const admin = adminClient();
+  const { data: f } = await admin.from('refunds').select('id,paystack_refund_id,status').eq('reference', reference).maybeSingle();
+  if (!f) return ok('not ours');                                    // another integration on the same Paystack account
+  if (f.status === 'succeeded') return ok('already done');
+  if (!f.paystack_refund_id) return new Response('refund id not saved yet', { status: 500 });   // the send call has not finished saving: Paystack will retry
+  const vr = await fetch(`https://api.paystack.co/refund/${encodeURIComponent(f.paystack_refund_id)}`, { headers: { Authorization: `Bearer ${secret}` } });
+  if (!vr.ok) { console.error('refund verify failed', vr.status); return new Response('verify failed', { status: 500 }); }
+  const d = (await vr.json())?.data;
+  const st = mapRefundStatus(d?.status);
+  await admin.rpc('_finish_refund', { p_id: f.id, p_state: st, p_paystack_status: String(d?.status ?? ''), p_paystack_id: String(d?.id ?? f.paystack_refund_id),
+    p_reason: st === 'failed' ? 'Paystack could not complete the refund. The money stays in the Paystack balance.' : null, p_expected: d?.expected_at ?? null });
   return ok();
 }

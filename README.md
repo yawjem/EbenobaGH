@@ -269,3 +269,20 @@ select cron.schedule('assistant-nudges','0 10,14,18 * * *', $$ select net.http_p
 
 **Privacy and riders.** The photo shows the rider's face. It is stored in a private bucket (seen only by the customer, the shop owner for that return, and admin), sent to Anthropic for the automatic check, and used only to decide the return. Riders should be told about this when they are onboarded, and the privacy policy should mention it.
 **Not included yet:** automatic refunds through Paystack, a rider-side statement, return pickup scheduling.
+
+## Update 20: Refunds through Paystack (admin website only)
+
+**What it does.** In Admin → Returns, open an approved return. A "Refund to customer" panel shows what was paid, the most that can be refunded and any earlier attempts. Choosing the amount and pressing "Refund customer via Paystack" sends the money back to the customer's original payment method. The customer is notified automatically when it completes. Payouts to sellers already go through Paystack Transfers from Admin → Earnings.
+
+**Who bears the cost.** Ebenoba GH (default) or the seller. If the seller is chosen, a matching share of their earnings is deducted from their balance once the refund completes.
+
+**Safeguards.** Only one refund per return; the amount cannot exceed the item or the amount paid; a return cannot be marked "refunded" by hand any more, only by a real refund.
+
+**Apply.**
+1. Supabase SQL editor: run `supabase/migrations/024_refunds.sql`.
+2. `supabase functions deploy refunds` (sign-in required, default).
+3. `supabase functions deploy paystack-webhook --no-verify-jwt`.
+4. Paystack dashboard → Settings → API Keys & Webhooks: the existing webhook URL receives refund events automatically; confirm it is saved.
+5. Push to GitHub (Vercel redeploys). No new app build is needed.
+
+**Notes.** Test with Paystack test keys first. Refunds can take up to 10 business days to reach the customer. If Paystack reports "needs attention" (bank details required), complete it in the Paystack dashboard, then press "Mark as paid" on the page. "Check status" re-reads the state from Paystack.
