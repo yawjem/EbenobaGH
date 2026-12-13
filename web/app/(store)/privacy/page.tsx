@@ -65,7 +65,7 @@ export default function Privacy() {
       <p>This policy may be updated from time to time. The date at the top shows the latest version, and important changes are announced in the app or by email.</p>
 
       <h2>10. Contact</h2>
-      <p>Privacy questions and requests can be sent to <a href="mailto:privacy@shopebenoba.com">privacy@shopebenoba.com</a>.</p>
+      <p>Privacy questions and requests can be sent to <a href="mailto:hello@shopebenoba.com">hello@shopebenoba.com</a>.</p>
       <p className="muted" style={{ marginTop: 28 }}>This policy is a working draft and should be reviewed by a qualified legal adviser. The contact address must be a mailbox that is actually monitored before the policy is submitted to Google.</p>
     </div>
   );
