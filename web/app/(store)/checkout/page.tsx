@@ -17,7 +17,13 @@ const eta = (a: number, b: number) => (b === 0 ? 'Arrives today' : a === b ? `Ar
 
 export default function Checkout() {
   const { session, profile, loading } = useRequireSignIn();
-  const { items, subtotal, ready } = useCart();
+  const cart = useCart();
+  // "Buy now": ?buy=<variant>&qty=<n> checks out only that product; the rest of the cart is left alone.
+  const [buy, setBuy] = useState<{ v: string; q: number } | null>(null);
+  useEffect(() => { const q = new URLSearchParams(location.search); const v = q.get('buy'); if (v) setBuy({ v, q: Math.max(1, Math.min(20, parseInt(q.get('qty') ?? '1', 10) || 1)) }); }, []);
+  const items = useMemo(() => buy ? cart.items.filter((i) => i.variantId === buy.v).map((i) => ({ ...i, qty: Math.min(buy.q, Math.max(1, i.stock)) })) : cart.items, [cart.items, buy]);
+  const subtotal = items.reduce((n, i) => n + i.qty * i.price, 0);
+  const ready = cart.ready;
   const [addresses, setAddresses] = useState<any[]>([]);
   const [addrId, setAddrId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -110,7 +116,7 @@ export default function Checkout() {
   };
 
   if (loading || !session || !ready) return <div className="st-skel" style={{ height: 240 }} />;
-  if (!items.length) return <div className="st-empty"><h2>Your cart is empty</h2><Link className="btn" href="/">Start shopping</Link></div>;
+  if (!items.length) return <div className="st-empty"><h2>{buy ? 'That item is no longer available' : 'Your cart is empty'}</h2><Link className="btn" href="/">Start shopping</Link></div>;
 
   return (
     <>
@@ -188,6 +194,7 @@ export default function Checkout() {
 
         <aside className="st-box st-sum">
           <h2>Summary</h2>
+          {buy && <p className="muted small" style={{ margin: '0 0 8px' }}>Buying this item only. The rest of the cart is unchanged.</p>}
           {items.map((i) => <div key={i.variantId} className="r small"><span>{i.qty} × {i.title}{i.variantLabel !== 'Default' ? ` (${i.variantLabel})` : ''}</span><span>{ghs(i.qty * i.price)}</span></div>)}
           <div className="r" style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}><span>Items ({items.reduce((n, i) => n + i.qty, 0)})</span><b>{ghs(subtotal)}</b></div>
           <div className="r"><span>Delivery{chosen ? ` · ${chosen.method_label}` : ''}</span><b>{chosen ? ghs(chosen.fee) : '—'}</b></div>

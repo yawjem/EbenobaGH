@@ -333,3 +333,8 @@ select cron.schedule('assistant-nudges','0 10,14,18 * * *', $$ select net.http_p
 **Fixes.** The first screen now needs 4 quick requests and appears as soon as they arrive; category rows and "Picked for you" load afterwards in the background. The result is kept for 2 minutes, so coming back to Home is instant (pull down to refresh at any time). Home is now one virtualised list: only the tiles near the screen exist. Photos are decoded at tile size, tiles are not redrawn unless they change, the first page is 40 products instead of 60, and the eyes animate only while Home is showing.
 
 **Apply.** `bash sync-app.sh`, then `npx expo start -c`. No database or function changes.
+
+## Update 28: Buy now, and sample data removal
+
+- **Buy now** (web) opens checkout for that one product only (`/checkout?buy=<variant>&qty=<n>`). Signed-out shoppers go to sign in first and land back on that same checkout. The rest of the cart is left untouched, and only the purchased item leaves the cart after payment.
+- `supabase/migrations/027_remove_sample_data.sql`: run once in the Supabase SQL editor. It removes the three sample shops (Kumasi Gadgets, Accra Home Hub, Sole Street GH), their random-picture products and the "Welcome Week" campaign. Real shops are not touched.

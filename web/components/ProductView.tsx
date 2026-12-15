@@ -50,7 +50,7 @@ export function ProductView({ p, media, variants }: { p: any; media: any[]; vari
     setBusy(true); await cart.add(item(), qty); setBusy(false);
     track({ event_type: 'cart_add', product_id: p.id, category_id: p.category_id });
     if (then === 'cart') router.push('/cart');
-    else if (then === 'checkout') router.push(session ? '/checkout' : '/signin?next=/checkout');
+    else if (then === 'checkout') { const to = `/checkout?buy=${variant.id}&qty=${qty}`; router.push(session ? to : `/signin?next=${encodeURIComponent(to)}`); }
     else setMsg({ ok: true, text: 'Added to your cart.' });
   };
   const wish = async () => {

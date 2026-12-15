@@ -7,6 +7,6 @@ import { useSession } from './session';
 // (Real protection is Supabase row-level security; this only decides what the page shows.)
 export function useRequireSignIn() {
   const s = useSession(); const router = useRouter(); const path = usePathname();
-  useEffect(() => { if (!s.loading && !s.session) router.replace(`/signin?next=${encodeURIComponent(path)}`); }, [s.loading, s.session, path]);
+  useEffect(() => { if (!s.loading && !s.session) router.replace(`/signin?next=${encodeURIComponent(path + (typeof window !== 'undefined' ? window.location.search : ''))}`); }, [s.loading, s.session, path]);
   return s;
 }
