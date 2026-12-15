@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, LayoutChangeEvent, PanResponder, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { colors } from '../lib/theme';
 
 const SIZE = 64, MARGIN = 10, KEY = 'eb_assistant_fab';
@@ -11,6 +11,8 @@ const GOLD = '#FFC93C';
 type Pos = { side: 'left' | 'right'; y: number };
 
 export function AssistantFab() {
+  const [focused, setFocused] = useState(true);   // the eyes only animate while this screen is the one being looked at
+  useFocusEffect(React.useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
   const [box, setBox] = useState({ w: 0, h: 0 });
   const pos = useRef(new Animated.ValueXY({ x: -200, y: -200 })).current;   // off-screen until placed
   const cur = useRef({ x: 0, y: 0 }); const saved = useRef<Pos>({ side: 'right', y: -1 });
@@ -46,6 +48,7 @@ export function AssistantFab() {
 
   // Eye patterns, played one after another for ever: both glow, alternate, quick blinks, wink left, wink right, slow breathing.
   useEffect(() => {
+    if (!focused) return;
     let stop = false;
     const to = (v: Animated.Value, x: number, ms: number) => Animated.timing(v, { toValue: x, duration: ms, useNativeDriver: true });
     const both = (a: number, b: number, ms: number) => Animated.parallel([to(eyeL, a, ms), to(eyeR, b, ms)]);
@@ -61,7 +64,7 @@ export function AssistantFab() {
     const next = () => { if (stop) return; patterns[i % patterns.length]().start(({ finished }) => { if (finished && !stop) { i++; setTimeout(next, 900 + (i % 3) * 500); } }); };
     next();
     return () => { stop = true; eyeL.stopAnimation(); eyeR.stopAnimation(); };
-  }, []);
+  }, [focused]);
 
   const eye = (v: Animated.Value) => (
     <View style={{ width: 22, height: 22, alignItems: 'center', justifyContent: 'center' }}>

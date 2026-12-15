@@ -12,12 +12,12 @@ export type FeedProduct = {
 };
 
 // Every tile in the app (home, search, wishlist, recommendations…) opens the same product page.
-export function ProductCard({ p, width }: { p: FeedProduct; width?: number }) {
+function ProductCardBase({ p, width }: { p: FeedProduct; width?: number }) {
   const off = p.price > 0 ? Math.round((1 - p.display_price / p.price) * 100) : 0;
   return (
     <Pressable style={[s.card, width ? { width } : { flex: 1 }]} onPress={() => router.push(`/product/${p.id}`)}>
       <View>
-        <Image source={{ uri: p.image_url ?? undefined }} style={s.img} />
+        <Image source={{ uri: p.image_url ?? undefined }} style={s.img} resizeMethod="resize" fadeDuration={0} />   {/* 'resize' decodes the photo at tile size instead of full size: far less memory */}
         {off > 0 && <View style={s.badge}><Text style={s.badgeText}>-{off}%</Text></View>}
         {!p.in_stock && <View style={s.sold}><Text style={s.soldText}>Out of stock</Text></View>}
       </View>
@@ -32,6 +32,9 @@ export function ProductCard({ p, width }: { p: FeedProduct; width?: number }) {
     </Pressable>
   );
 }
+
+// Same product, same width: no need to redraw the tile when the list around it changes.
+export const ProductCard = React.memo(ProductCardBase, (a, b) => a.p.id === b.p.id && a.width === b.width && a.p.display_price === b.p.display_price && a.p.in_stock === b.p.in_stock);
 
 const s = StyleSheet.create({
   card: { backgroundColor: colors.bg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 8, margin: 4 },

@@ -44,6 +44,18 @@ export function mixHome(input: { featuredPool: HomeProduct[]; newest: HomeProduc
   return { deals, featured, fresh, topRated, budget, categories, shownIds: seen };
 }
 
+/** Category rows can arrive after the first screen is already shown: build them without disturbing the rows above. */
+export function pickCategoryRows(catRows: CatRow[], shown: Set<string>, seed: string, rows = 2, maxRepeat = 2): { id: string; name: string; items: HomeProduct[] }[] {
+  const r = rng(seed + '-cat'); const out: { id: string; name: string; items: HomeProduct[] }[] = [];
+  for (const c of shuffle(catRows.filter((x) => x.items.length >= 4), r)) {
+    if (out.length >= rows) break;
+    const fresh = shuffle(c.items.filter((p) => !shown.has(p.id)), r); const items = fresh.slice(0, 8);
+    if (items.length < 8) items.push(...c.items.filter((p) => shown.has(p.id)).slice(0, Math.min(maxRepeat, 8 - items.length)));
+    if (items.length >= 3) { items.forEach((p) => shown.add(p.id)); out.push({ id: c.id, name: c.name, items }); }
+  }
+  return out;
+}
+
 /** "More to explore" hides what the rows above already showed, unless that would leave almost nothing (small shop). */
 export function exploreList<T extends { id: string }>(items: T[], shown: Set<string>, minLeft = 6): T[] {
   const rest = items.filter((p) => !shown.has(p.id));

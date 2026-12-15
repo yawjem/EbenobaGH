@@ -325,3 +325,11 @@ select cron.schedule('assistant-nudges','0 10,14,18 * * *', $$ select net.http_p
 **App.** The message bar did not lift enough on phones with a navigation bar: Android reports the keyboard height without the navigation bar the keyboard sits above, so the bar is now added back. The chat also scrolls to the newest message when the keyboard opens. Text size is capped at 120 % of the normal size so phones set to "large text" no longer break layouts.
 
 **Apply.** Website: push to GitHub. App: `bash sync-app.sh` then `npx expo start -c` (no new build needed). No database or function changes.
+
+## Update 27: Home screen speed
+
+**Causes found.** (1) The Home screen waited for about 12 requests in 4 rounds (categories, sub-categories, one request per category row, personal picks) before showing anything, and repeated all of them every time the Home tab was opened again, for example when coming back from a product page. (2) "More to explore" drew every product in one plain list, so after a few screens of scrolling hundreds of tiles were alive at once. (3) Photos were decoded at full size, and the assistant button's eyes kept animating while another tab was showing.
+
+**Fixes.** The first screen now needs 4 quick requests and appears as soon as they arrive; category rows and "Picked for you" load afterwards in the background. The result is kept for 2 minutes, so coming back to Home is instant (pull down to refresh at any time). Home is now one virtualised list: only the tiles near the screen exist. Photos are decoded at tile size, tiles are not redrawn unless they change, the first page is 40 products instead of 60, and the eyes animate only while Home is showing.
+
+**Apply.** `bash sync-app.sh`, then `npx expo start -c`. No database or function changes.

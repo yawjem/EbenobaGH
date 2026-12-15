@@ -21,3 +21,12 @@ test('a tiny shop still fills every row and explore falls back', () => {
   expect(exploreList(few, m.shownIds).length).toBe(5);
   expect(homeSeed('u1', new Date(86400000 * 3))).toBe('3-u1');
 });
+import { pickCategoryRows } from '../../../web/lib/homeMix.ts';
+test('category rows arriving later do not disturb the shown rows', () => {
+  const rows = [0, 1, 2].map((c) => ({ id: 'c' + c, name: 'Cat' + c, items: Array.from({ length: 10 }, (_, i) => mk(c * 100 + i, { category_id: 'c' + c })) }));
+  const shown = new Set<string>(['p0', 'p1', 'p2']);
+  const out = pickCategoryRows(rows as any, shown, 'seed');
+  expect(out.length).toBe(2);
+  for (const r of out) expect(r.items.length).toBeGreaterThanOrEqual(3);
+  expect(pickCategoryRows(rows as any, new Set(['p0']), 'seed').map((r) => r.id)).toEqual(pickCategoryRows(rows as any, new Set(['p0']), 'seed').map((r) => r.id));
+});
