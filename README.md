@@ -315,3 +315,13 @@ select cron.schedule('assistant-nudges','0 10,14,18 * * *', $$ select net.http_p
 3. App: `bash sync-app.sh`, then in `app-src/ebenoba-app` run `npx expo install react-native-webview expo-location`, copy `app-src/app.json` over the app's `app.json` (location permission text), and **make a new app build** (two new native modules).
 
 **Notes.** The map uses the free OpenStreetMap tile server, which is fine for launch. Heavy traffic needs a paid tile provider (MapTiler, Mapbox, Stadia) and one changed URL in `MapPinPicker` (app and web). Region and city only decide where the map first opens (a small list of Ghana cities is built in; the rest fall back to the regional capital). Privacy policy: location pins are collected as part of the delivery address, which the policy already covers.
+
+## Update 26: Varied home page, phone-width fixes, keyboard lift
+
+**Home page variety (app and website).** The same product no longer appears in Featured, Hot deals, New arrivals and More to explore. Each row first takes products no earlier row used and reuses at most 2 if there are not enough (small shops still fill every row). "More to explore" hides what the rows above already showed. Rows are shuffled with a seed that changes daily (and per shopper), stable during the day. New rows: Top rated by shoppers, Under GH₵100, and two "Popular in <category>" rows. Code: `lib/homeMix.ts` (app and web copy). Website Home also gained Hot deals.
+
+**Website on phones.** One wide row (the strip of product thumbnails) stretched the page past the screen, so phones zoomed out and cut the layout off. Fixed with `min-width: 0` on grid children, a clip on horizontal overflow, wrapping of long words, tighter spacing under 420 px and a 2-column grid down to 320 px. Verified in a headless browser at 320, 360 and 412 px (page width equals screen width).
+
+**App.** The message bar did not lift enough on phones with a navigation bar: Android reports the keyboard height without the navigation bar the keyboard sits above, so the bar is now added back. The chat also scrolls to the newest message when the keyboard opens. Text size is capped at 120 % of the normal size so phones set to "large text" no longer break layouts.
+
+**Apply.** Website: push to GitHub. App: `bash sync-app.sh` then `npx expo start -c` (no new build needed). No database or function changes.

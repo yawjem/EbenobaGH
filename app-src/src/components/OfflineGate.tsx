@@ -47,7 +47,7 @@ export function OfflineGate() {
   if (!offline) return null;
   return (
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 32, zIndex: 999 }}>
-      <Image source={require('../../assets/offline.png')} style={{ width: 280, height: 187 }} resizeMode="contain" accessibilityLabel="The Ebenoba cart tipped over, with its E on the ground" />
+      <Image source={require('../../assets/offline.png')} style={{ width: 280, maxWidth: '100%', height: 187 }} resizeMode="contain" accessibilityLabel="The Ebenoba cart tipped over, with its E on the ground" />
       <Text style={{ fontSize: 20, fontWeight: '800', color: colors.deep, marginTop: 16 }}>You seem to be offline</Text>
       <Text style={{ color: colors.muted, textAlign: 'center', marginTop: 8, lineHeight: 20 }}>Check the mobile data or Wi-Fi connection. This page will reload by itself once the internet is back.</Text>
       <View style={{ alignSelf: 'stretch', marginTop: 20 }}><Button title={checking ? 'Checking…' : 'Try again'} loading={checking} onPress={check} /></View>

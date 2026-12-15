@@ -1,4 +1,5 @@
 // Chat with the Ebenoba GH shopping assistant. Product cards appear in the conversation; "Add to cart" always needs a tap.
+import { useBottomSpace } from '../src/components/KeyboardInset';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -52,6 +53,8 @@ export default function Assistant() {
   const [msgs, setMsgs] = useState<ChatMessage[]>([]); const [ready, setReady] = useState(false);
   const [text, setText] = useState(''); const [busy, setBusy] = useState(false); const [note, setNote] = useState<string | null>(null);
   const list = useRef<FlatList>(null);
+  const { keyboard } = useBottomSpace();
+  useEffect(() => { const t = setTimeout(() => list.current?.scrollToEnd({ animated: true }), 120); return () => clearTimeout(t); }, [keyboard]);   // keep the latest message in view when the keyboard opens or closes
 
   useEffect(() => { if (session) loadChat().then((m) => { setMsgs(m); setReady(true); }); else setReady(true); }, [session?.user.id]);
   const toEnd = () => setTimeout(() => list.current?.scrollToEnd({ animated: true }), 80);
@@ -82,7 +85,7 @@ export default function Assistant() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Stack.Screen options={{ title: 'Shopping assistant', headerRight: () => msgs.length ? <Pressable onPress={reset} hitSlop={10}><Ionicons name="trash-outline" size={22} color={colors.deep} /></Pressable> : null }} />
       {!ready ? <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} /> : (
-        <FlatList ref={list} data={msgs} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: 12, paddingBottom: 20 }} onContentSizeChange={() => msgs.length && list.current?.scrollToEnd({ animated: false })}
+        <FlatList ref={list} keyboardShouldPersistTaps="handled" data={msgs} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: 12, paddingBottom: 20 }} onContentSizeChange={() => msgs.length && list.current?.scrollToEnd({ animated: false })}
           ListEmptyComponent={<View style={{ padding: 8 }}>
             <Text style={{ fontSize: 18, fontWeight: '800', color: colors.deep }}>Good day. How may I help?</Text>
             <Text style={{ color: colors.muted, marginTop: 6, lineHeight: 20 }}>I can find and compare products, check delivery dates, and follow up on orders. Tell me what you are looking for.</Text>

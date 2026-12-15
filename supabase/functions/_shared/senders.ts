@@ -24,14 +24,14 @@ const smsNumber = (to: string) => { const d = to.replace(/\D/g, ''); return d.st
 
 // mNotify Quick SMS: POST https://api.mnotify.com/api/sms/quick?key=<API key>, JSON body { recipient: [..], sender, message, is_schedule, schedule_date }.
 // Success is {"status":"success","code":"2000",...}. Anything else is returned (shortened) in `detail` so it shows up in last_error.
-const sendMnotify = (to: string, message: string) =>
+const sendMnotify = (to: string, message: string, sender?: string) =>
   safe(async () => {
     const key = Deno.env.get('MNOTIFY_API_KEY');
     if (!key) return { ok: false, detail: 'MNOTIFY_API_KEY not set' };
     const res = await fetch(`https://api.mnotify.com/api/sms/quick?key=${encodeURIComponent(key)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ recipient: [smsNumber(to)], sender: Deno.env.get('SMS_SENDER_ID') ?? 'EBENOBA', message, is_schedule: false, schedule_date: '' }),
+      body: JSON.stringify({ recipient: [smsNumber(to)], sender: sender || Deno.env.get('SMS_SENDER_ID') || 'EBENOBA', message, is_schedule: false, schedule_date: '' }),
       signal: AbortSignal.timeout(20000),
     });
     const j = await res.json().catch(() => ({}));
@@ -40,22 +40,23 @@ const sendMnotify = (to: string, message: string) =>
   });
 
 // Brevo transactional SMS: POST https://api.brevo.com/v3/transactionalSMS/send (same BREVO_API_KEY as email). Success is HTTP 201 with {messageId}.
-const sendBrevoSms = (to: string, message: string) =>
+const sendBrevoSms = (to: string, message: string, sender?: string) =>
   safe(async () => {
     const key = Deno.env.get('BREVO_API_KEY');
     if (!key) return { ok: false, detail: 'BREVO_API_KEY not set' };
     const res = await fetch('https://api.brevo.com/v3/transactionalSMS/send', {
       method: 'POST',
       headers: { 'api-key': key, 'Content-Type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ sender: Deno.env.get('SMS_SENDER_ID') ?? 'EbenobaGH', recipient: smsNumber(to), content: message, type: 'transactional' }),
+      body: JSON.stringify({ sender: sender || Deno.env.get('SMS_SENDER_ID') || 'EbenobaGH', recipient: smsNumber(to), content: message, type: 'transactional' }),
     });
     const j = await res.json().catch(() => ({}));
     const ok = res.ok && !!j?.messageId;
     return { ok, detail: ok ? undefined : JSON.stringify(j).slice(0, 300) };
   });
 
-export const sendSms = (to: string, message: string) =>
-  (Deno.env.get('SMS_PROVIDER') ?? 'mnotify').toLowerCase() === 'brevo' ? sendBrevoSms(to, message) : sendMnotify(to, message);
+// `sender` overrides SMS_SENDER_ID for one message (login codes use the OTP-approved sender, see SMS_OTP_SENDER_ID).
+export const sendSms = (to: string, message: string, sender?: string) =>
+  (Deno.env.get('SMS_PROVIDER') ?? 'mnotify').toLowerCase() === 'brevo' ? sendBrevoSms(to, message, sender) : sendMnotify(to, message, sender);
 
 // Accepts "Ebenoba GH <orders@example.com>" or just "orders@example.com"
 export const parseSender = (raw: string | undefined) => {

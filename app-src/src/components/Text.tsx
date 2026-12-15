@@ -32,9 +32,9 @@ export function withFont(style: any) {
 }
 
 export const Text = React.forwardRef<RNText, TextProps>(function Text(props, ref) {
-  return <RNText ref={ref} {...props} style={withFont(props.style)} />;
+  return <RNText ref={ref} maxFontSizeMultiplier={1.2} {...props} style={withFont(props.style)} />;
 });
 
 export const TextInput = React.forwardRef<RNTextInput, TextInputProps>(function TextInput(props, ref) {
-  return <RNTextInput ref={ref} {...props} style={withFont(props.style)} />;
+  return <RNTextInput ref={ref} maxFontSizeMultiplier={1.2} {...props} style={withFont(props.style)} />;
 });

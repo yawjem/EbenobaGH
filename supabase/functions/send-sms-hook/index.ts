@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
   if (!phone) return fail(400, 'Please use a Ghana mobile number.');
   if (!/^\d{4,10}$/.test(otp)) return fail(400, 'bad request');
 
-  const r = await sendSms(phone, otpMessage(otp));
+  const r = await sendSms(phone, otpMessage(otp), Deno.env.get('SMS_OTP_SENDER_ID') || undefined);   // login codes: the sender approved for OTPs
   if (!r.ok) { console.error('login sms failed', r.detail); return fail(502, 'The code could not be sent. Please try again.'); }
   return new Response(JSON.stringify({}), { status: 200, headers: { 'Content-Type': 'application/json' } });
 });

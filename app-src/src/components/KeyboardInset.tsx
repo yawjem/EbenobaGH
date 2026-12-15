@@ -7,24 +7,31 @@ import { Dimensions, Keyboard, KeyboardEvent, Platform, View } from 'react-nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const Ctx = createContext({ bottom: 0, keyboard: 0 });
-/** bottom: space to keep free under content right now (0 while the keyboard is open); keyboard: keyboard height. */
+/** bottom: space kept free under content (the navigation bar); keyboard: extra height the keyboard covers right now. */
 export const useBottomSpace = () => useContext(Ctx);
 
 export function KeyboardInsetProvider({ children }: { children: React.ReactNode }) {
   const insets = useSafeAreaInsets();
   const [kb, setKb] = useState(0);
   useEffect(() => {
-    const show = (e: KeyboardEvent) => setKb(Math.max(0, Math.round(e.endCoordinates?.height ?? 0)));
+    const show = (e: KeyboardEvent) => {
+      const h = Math.max(0, Math.round(e.endCoordinates?.height ?? 0));
+      // How much of the screen the keyboard really covers, measured from where its top edge is. On Android the height reported
+      // by the phone leaves out the navigation bar, which the keyboard sits above, so that bar is added below (see `value`).
+      const fromTop = Math.max(0, Math.round(Dimensions.get('screen').height - (e.endCoordinates?.screenY ?? Dimensions.get('screen').height)));
+      setKb(Platform.OS === 'android' ? Math.max(h, fromTop - insets.bottom) : Math.max(h, fromTop));
+    };
     const hide = () => setKb(0);
     const subs = Platform.OS === 'ios'
       ? [Keyboard.addListener('keyboardWillChangeFrame', (e) => (e.endCoordinates.screenY >= Dimensions.get('window').height - 1 ? hide() : show(e))), Keyboard.addListener('keyboardWillHide', hide)]
       : [Keyboard.addListener('keyboardDidShow', show), Keyboard.addListener('keyboardDidHide', hide)];
     return () => subs.forEach((s) => s.remove());
-  }, []);
-  const value = { bottom: kb > 0 ? 0 : insets.bottom, keyboard: kb };
+  }, [insets.bottom]);
+  // Android keeps the navigation-bar space under the content even while typing (the keyboard sits above that bar);
+  // iOS keyboards already cover the home-indicator area, so no extra space there.
+  const value = { bottom: Platform.OS === 'android' || kb === 0 ? insets.bottom : 0, keyboard: kb };
   return (
     <Ctx.Provider value={value}>
-      {/* the keyboard covers the navigation bar, so while it is open its full height is reserved here */}
       <View style={{ flex: 1, paddingBottom: kb }}>{children}</View>
     </Ctx.Provider>
   );
