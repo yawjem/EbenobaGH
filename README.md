@@ -338,3 +338,7 @@ select cron.schedule('assistant-nudges','0 10,14,18 * * *', $$ select net.http_p
 
 - **Buy now** (web) opens checkout for that one product only (`/checkout?buy=<variant>&qty=<n>`). Signed-out shoppers go to sign in first and land back on that same checkout. The rest of the cart is left untouched, and only the purchased item leaves the cart after payment.
 - `supabase/migrations/027_remove_sample_data.sql`: run once in the Supabase SQL editor. It removes the three sample shops (Kumasi Gadgets, Accra Home Hub, Sole Street GH), their random-picture products and the "Welcome Week" campaign. Real shops are not touched.
+
+## Update 29: Verification codes no longer create registered users
+
+Requesting an SMS/email code made Supabase Auth add a placeholder row to `auth.users`, and that row immediately got a profile, so the person looked registered. `supabase/migrations/028_profile_only_when_verified.sql` creates the profile only once the phone/email is confirmed (Google sign-ins arrive confirmed, so they are unaffected), and removes existing unverified placeholders. Run it once in the Supabase SQL editor; no app or function changes.
