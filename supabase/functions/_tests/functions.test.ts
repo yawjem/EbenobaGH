@@ -73,13 +73,26 @@ describe('helpers', () => {
   test('seller messages never use SMS and read well', async () => {
     const { messageFor } = await import('../_shared/templates.ts');
     const n = messageFor('seller_new_order', { order_number: 'EB-1' })!;
-    expect(n.channels).toEqual(['push']);
+    expect(n.channels).toEqual(['push', 'email']);
     expect(n.body).toContain('EB-1');
     expect(messageFor('seller_approved', { shop_name: 'Kofi Hub' })!.body).toContain('Kofi Hub');
     const r = messageFor('seller_rejected', { shop_name: 'Kofi Hub', reason: 'Add an address' })!;
     expect(r.body).toContain('Reason: Add an address');
     expect(r.channels).not.toContain('sms');
     expect(messageFor('seller_rejected', { shop_name: 'Kofi Hub' })!.body).not.toContain('Reason');
+  });
+
+  test('overdue, admin and new-order emails', async () => {
+    const { messageFor, emailHtml } = await import('../_shared/templates.ts');
+    const o = messageFor('seller_orders_overdue', { count: 3, order_numbers: ['EB-1', 'EB-2', 'EB-3'] })!;
+    expect(o.title).toContain('3 orders'); expect(o.body).toContain('EB-2'); expect(o.channels).toEqual(['push', 'email']);
+    expect(messageFor('seller_orders_overdue', { count: 1, order_numbers: ['EB-9'] })!.title).toBe('An order is waiting for you');
+    const a = messageFor('admin_slip_flag', { order_number: 'EB-5', shop_name: 'Kofi Hub', reason: 'Wrong phone' })!;
+    expect(a.body).toContain('Kofi Hub'); expect(a.body).toContain('Wrong phone'); expect(a.channels).toContain('email');
+    expect(messageFor('seller_new_order', { order_number: 'EB-1', amount: 250 })!.body).toContain('GH₵250.00');
+    expect(emailHtml('Ama Z', a, 'admin_slip_flag')).toContain('/admin/slip-flags');
+    expect(emailHtml('Ama Z', o, 'seller_orders_overdue')).toContain('/seller/orders');
+    expect(emailHtml('Ama Z', messageFor('package_paid', { order_number: 'EB-1' })!, 'package_paid')).not.toContain('/seller/orders');
   });
 
   test('delivery code is in the on-its-way message only when present', async () => {

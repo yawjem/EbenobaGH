@@ -3,8 +3,13 @@
 // is push + email only; every shipping step also goes by SMS.
 export type Channel = 'push' | 'sms' | 'email';
 export type Message = { title: string; body: string; channels: Channel[] };
+// Where the email button leads, for shop owners and admins (customers use the app).
+export const LINKS: Record<string, [string, string]> = {
+  seller_new_order: ['Open my orders', '/seller/orders'], seller_orders_overdue: ['Open my orders', '/seller/orders'],
+  admin_slip_flag: ['Review flagged slips', '/admin/slip-flags'],
+};
 
-type P = { amount_text?: string; where_text?: string; order_number?: string; shop_name?: string; reason?: string | null; pin?: string | null; courier_name?: string | null; tracking_number?: string | null; rider_name?: string | null; delivery_method?: string | null };
+type P = { amount_text?: string; where_text?: string; order_number?: string; shop_name?: string; reason?: string | null; pin?: string | null; courier_name?: string | null; tracking_number?: string | null; rider_name?: string | null; delivery_method?: string | null; amount?: number | string | null; count?: number | null; oldest_hours?: number | null; order_numbers?: string[] | null };
 
 const courier = (p: P) =>
   p.courier_name ? ` Courier: ${p.courier_name}${p.tracking_number ? `, tracking no. ${p.tracking_number}` : ''}.` : '';
@@ -35,7 +40,14 @@ export function messageFor(kind: string, p: P): Message | null {
       return { title: 'Package cancelled', body: `Your package${from} (order ${n}) was cancelled. If you paid, contact support for help with a refund.`, channels: ['push', 'sms', 'email'] };
     // Shop owners (push/email only, so seller alerts never cost SMS credit)
     case 'seller_new_order':
-      return { title: 'New order', body: `You have a new paid order ${n}. Open My Shop and pack it.`, channels: ['push'] };
+      return { title: 'New order', body: `You have a new paid order ${n}${p.amount != null && p.amount !== '' ? ` worth GH₵${Number(p.amount).toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ''}. Open your orders, pack it and mark it ready; a packing slip is ready to print once it is packed.`, channels: ['push', 'email'] };
+    case 'seller_orders_overdue': {
+      const c = Number(p.count ?? 1); const list = (p.order_numbers ?? []).join(', ');
+      return { title: c === 1 ? 'An order is waiting for you' : `${c} orders are waiting for you`,
+        body: `${c === 1 ? 'An order has' : `${c} orders have`} been waiting for more than 24 hours without being started${list ? `: ${list}` : ''}${c > (p.order_numbers ?? []).length ? ' and more' : ''}. Customers have already paid. Please start packing, or cancel an order if the items cannot be supplied.`, channels: ['push', 'email'] };
+    }
+    case 'admin_slip_flag':
+      return { title: 'Packing slip flagged', body: `${p.shop_name ?? 'A seller'} reported a problem on the packing slip for order ${n}${p.reason ? `: "${p.reason}"` : ''}. Please check the order details.`, channels: ['push', 'email'] };
     case 'seller_approved':
       return { title: 'Your shop is approved', body: `${p.shop_name ?? 'Your shop'} is live on Ebenoba GH. Open the My Shop tab to add your products.`, channels: ['push', 'email'] };
     case 'seller_rejected':
@@ -107,6 +119,7 @@ export const emailHtml = (name: string | null, m: Message, kind?: string) => `<!
 <div style="font-size:18px;font-weight:bold;color:#88050D;margin-bottom:10px">${esc(m.title)}</div>
 ${name ? `<div>Hi ${esc(name.split(' ')[0])},</div>` : ''}<div style="margin-top:8px">${esc(m.body)}</div>
 ${tracker(kind)}
-<div style="margin-top:22px;color:#6B6466;font-size:12px">Open the Ebenoba GH app and tap Orders to follow your package at any time.</div></td></tr>
+${kind && LINKS[kind] ? `<div style="margin-top:22px"><a href="${(Deno.env.get('SITE_URL') ?? 'https://shopebenoba.com').replace(/\/$/, '')}${LINKS[kind][1]}" style="background:#D50100;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:bold;display:inline-block">${LINKS[kind][0]}</a></div><div style="margin-top:14px;color:#6B6466;font-size:12px">You can also use the Ebenoba GH app.</div>`
+  : `<div style="margin-top:22px;color:#6B6466;font-size:12px">Open the Ebenoba GH app and tap Orders to follow your package at any time.</div>`}</td></tr>
 <tr><td style="background:#FAF7F7;color:#6B6466;font-size:11px;padding:14px 24px;text-align:center">Ebenoba GH · Ghana's marketplace. Need help? Reply to this email.</td></tr>
 </table></td></tr></table></body></html>`;

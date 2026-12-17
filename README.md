@@ -351,3 +351,15 @@ When a seller taps **Packed — ready to ship**, the packing slip opens (also av
 - **App:** view, **Print slip** (phone print dialog) and **Save as PDF** (share/save). Needs `npx expo install expo-print expo-sharing` once and a new build (`bash sync-app.sh` reminds you).
 - **Web:** a print-ready page; **Print slip** opens the browser print window, where "Save as PDF" downloads it. No extra packages.
 - Database: run `supabase/migrations/029_packing_slips.sql` (table `packing_slip_flags`, functions `packing_slip`, `flag_packing_slip`, `resolve_slip_flag`).
+
+## Update 31: Emails for shop owners and admins
+
+1. **New order → email to the shop owner** (as well as the app push), so web-only sellers are told too.
+2. **Flagged packing slip → email + push to every admin.**
+3. **Evening reminder:** every day at 18:00 (Accra time) each shop owner with orders that have been paid but not started for more than 24 hours gets one email + push listing them (at most one a day).
+
+Apply:
+- Run `supabase/migrations/030_seller_admin_emails.sql` in the SQL editor. If it prints "pg_cron is not enabled", schedule the reminder by hand: `select cron.schedule('seller-overdue-reminders','0 18 * * *','select public.queue_overdue_order_reminders()');`
+- Redeploy the worker (new wording and email button): `supabase functions deploy send-notifications --no-verify-jwt`
+- Optional secret for the email button link: `supabase secrets set SITE_URL=https://shopebenoba.com` (this is the default).
+- Test the reminder now: `select public.queue_overdue_order_reminders();` then check `select kind, status, last_error from notification_outbox order by id desc limit 5;`
