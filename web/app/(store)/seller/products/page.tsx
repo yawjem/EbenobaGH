@@ -8,6 +8,7 @@ import { ghs } from '@/lib/format';
 export default function Products() {
   const { shop } = useMyShop();
   const [rows, setRows] = useState<any[] | null>(null); const [done, setDone] = useState(false); const [busy, setBusy] = useState(false);
+  const [rev, setRev] = useState<Record<string, { review_count: number; unseen: number }>>({});
   const [q, setQ] = useState(''); const [st, setSt] = useState('all'); const [term, setTerm] = useState('');
   useEffect(() => { const t = setTimeout(() => setTerm(q.trim()), 350); return () => clearTimeout(t); }, [q]);   // search after typing stops
   // 40 at a time, searched and filtered by the database, so a shop with thousands of products stays fast
@@ -21,6 +22,7 @@ export default function Products() {
     const { data } = await qb.range(from, from + 39); const got = data ?? [];
     setRows((cur) => (reset || !cur ? got : [...cur, ...got])); setDone(got.length < 40); setBusy(false);
   };
+  useEffect(() => { if (shop) supabase.rpc('seller_review_counts', { p_shop: shop.id }).then(({ data }) => setRev(Object.fromEntries(((data as any[]) ?? []).map((x) => [x.product_id, x])))); }, [shop?.id]);
   useEffect(() => { setRows(null); load(true); /* eslint-disable-next-line */ }, [shop?.id, st, term]);
   const shown = rows ?? [];
   return (
@@ -42,7 +44,8 @@ export default function Products() {
                   <div><b style={{ color: 'var(--primary)' }}>{ghs(p.sale_price ?? p.price)}</b>{p.sale_price ? <span className="st-was"> {ghs(p.price)}</span> : null}</div>
                   <div className="sc-tags"><span className={`badge ${p.status === 'active' ? 'ok' : 'warn'}`}>{p.status === 'active' ? 'Live' : p.status === 'draft' ? 'Hidden' : 'Archived'}</span>
                     <span className={`badge ${stock === 0 ? 'brand' : stock <= 3 && p.status === 'active' ? 'warn' : 'navy'}`}>{stock === 0 ? 'Out of stock' : `${stock} in stock`}</span></div></div>
-              </Link><Link href={`/seller/products/new?clone=${p.id}`} className="sc-dup" title="Make a copy of this product">Duplicate</Link></div>);
+              </Link><Link href={`/seller/products/new?clone=${p.id}`} className="sc-dup" title="Make a copy of this product">Duplicate</Link>
+                {!!rev[p.id]?.review_count && <Link href={`/seller/reviews?product=${p.id}`} className="sc-dup" style={{ top: 'auto', bottom: 10, background: rev[p.id].unseen ? 'var(--primary)' : 'var(--blush)', color: rev[p.id].unseen ? '#fff' : 'var(--primary)' }}>★ View reviews ({rev[p.id].review_count}){rev[p.id].unseen ? ` · ${rev[p.id].unseen} new` : ''}</Link>}</div>);
           })}
         </div>)}
       {rows && !done && <p style={{ textAlign: 'center', marginTop: 12 }}><button className="btn ghost" disabled={busy} onClick={() => load(false)}>{busy ? 'Loading…' : 'Show more products'}</button></p>}

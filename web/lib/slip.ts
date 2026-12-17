@@ -8,6 +8,9 @@ export type Slip = {
   item_count: number; open_flag: boolean;
 };
 
+/** What the QR code on the slip opens. Opening it requires signing in; what it shows depends on who is signed in. */
+export const scanUrl = (packageId: string) => `https://shopebenoba.com/scan/${packageId}`;
+
 const c = (v?: string | null) => (v ?? '').trim();
 /** The address as separate printed lines, most specific first. */
 export function slipAddressLines(d: Slip['deliver_to']): string[] {

@@ -95,6 +95,16 @@ describe('helpers', () => {
     expect(emailHtml('Ama Z', messageFor('package_paid', { order_number: 'EB-1' })!, 'package_paid')).not.toContain('/seller/orders');
   });
 
+  test('review alerts', async () => {
+    const { messageFor, emailHtml } = await import('../_shared/templates.ts');
+    const r = messageFor('seller_new_review', { product_title: 'Speaker X', rating: 4, comment: 'Good one' })!;
+    expect(r.title).toContain('★★★★☆'); expect(r.body).toContain('Speaker X'); expect(r.body).toContain('Good one'); expect(r.channels).toEqual(['push', 'email']);
+    const q = messageFor('review_reminder', { product_title: 'Speaker X', order_number: 'EB-1', more_items: 2 })!;
+    expect(q.title).toBe('How was “Speaker X”?'); expect(q.body).toContain('help other buyers'); expect(q.body).toContain('other 2 items');
+    expect(emailHtml('Ama', q, 'review_reminder', { order_id: 'abc' })).toContain('/orders/abc');
+    expect(emailHtml('Ama', r, 'seller_new_review', { product_id: 'p1' })).toContain('/seller/reviews?product=p1');
+  });
+
   test('delivery code is in the on-its-way message only when present', async () => {
     const { messageFor } = await import('../_shared/templates.ts');
     expect(messageFor('package_in_transit', { order_number: 'EB-1', pin: '4821' })!.body).toContain('delivery code is 4821');

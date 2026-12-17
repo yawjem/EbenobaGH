@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { Slip, slipAddressLines, slipDate, slipEta } from '@/lib/slip';
+import { Slip, scanUrl, slipAddressLines, slipDate, slipEta } from '@/lib/slip';
+import { qrSvg } from '@/lib/qr';
 
 export default function SlipPage() {
   const { id } = useParams<{ id: string }>();
@@ -55,8 +56,10 @@ export default function SlipPage() {
       <div className="slip-print">
         <div className="slip">
           <div className="slip-top"><span>PACKING SLIP</span><span>Package {s.package_index} of {s.package_count}</span></div>
-          <div className="slip-label">Order number</div>
-          <div className="slip-order">{s.order_number}</div>
+          <div className="slip-head">
+            <div style={{ flex: 1, minWidth: 0 }}><div className="slip-label">Order number</div><div className="slip-order">{s.order_number}</div></div>
+            <div className="slip-qr"><div dangerouslySetInnerHTML={{ __html: qrSvg(scanUrl(s.package_id)) }} /><div>Scan to open order</div></div>
+          </div>
           <div className="slip-row"><div><div className="slip-label">Fulfilled by</div><div className="slip-big">{s.fulfilled_by}</div>{(s.shop_phone || s.shop_city) && <div className="slip-sm">{[s.shop_city, s.shop_phone].filter(Boolean).join(' · ')}</div>}</div>
             <div style={{ textAlign: 'right' }}><div className="slip-label">Order date</div><div className="slip-big">{slipDate(s.placed_at)}</div></div></div>
           <div className="slip-box">

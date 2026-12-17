@@ -67,13 +67,15 @@ export default function Delivery() {
       </p>
 
       <h2>Delivery methods</h2>
+      <p className="muted small" style={{ marginTop: 0 }}>If a method is congested or overloaded, switch it off. Shoppers stop seeing it at checkout straight away (and cannot place an order with it); orders already placed are not affected. Switch it back on when it can take parcels again. The same On/Off choice exists for each delivery time and zone below.</p>
       <div className="table-wrap" style={{ marginBottom: 24 }}><table>
-        <thead><tr><th>Method</th><th>Where</th><th style={{ width: 120 }}>Price factor</th><th style={{ width: 90 }}>Active</th></tr></thead>
+        <thead><tr><th>Method</th><th>Where</th><th style={{ width: 120 }}>Price factor</th><th style={{ width: 230 }}>Available right now?</th></tr></thead>
         <tbody>{methods.map((m) => (
           <tr key={m.code}><td><b>{m.label}</b><div className="muted small">{m.carrier === 'rider' ? 'Own riders · customer gets a delivery code' : 'Third-party courier'}</div></td>
             <td>{m.kind === 'international' ? 'Other countries' : 'Ghana'}</td>
             <td><input type="number" step="0.05" min="0.05" defaultValue={m.factor} onBlur={(e) => Number(e.target.value) > 0 && Number(e.target.value) !== Number(m.factor) && saveMethod(m.code, { factor: Number(e.target.value) })} /></td>
-            <td><select defaultValue={String(m.is_active)} onChange={(e) => saveMethod(m.code, { is_active: e.target.value === 'true' })}><option value="true">On</option><option value="false">Off</option></select></td></tr>))}</tbody>
+            <td><span className={`badge ${m.is_active ? 'ok' : 'brand'}`}>{m.is_active ? 'Available' : 'Unavailable'}</span>{' '}
+              <button className={`btn sm ${m.is_active ? 'ghost' : ''}`} onClick={() => { if (!m.is_active || confirm(`Switch off ${m.label}? Shoppers will stop seeing it at checkout until it is switched on again. Orders already placed are not affected.`)) saveMethod(m.code, { is_active: !m.is_active }); }}>{m.is_active ? 'Switch off' : 'Switch on'}</button></td></tr>))}</tbody>
       </table></div>
 
       <h2>Days to the Kumasi hub</h2>

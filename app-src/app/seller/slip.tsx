@@ -10,8 +10,18 @@ import { Button } from '../../src/components/ui';
 import { supabase } from '../../src/lib/supabase';
 import { colors, radius } from '../../src/lib/theme';
 import { column } from '../../src/lib/responsive';
-import { Slip, slipAddressLines, slipDate, slipEta, slipHtml } from '../../src/lib/slip';
+import { Slip, scanUrl, slipAddressLines, slipDate, slipEta, slipHtml } from '../../src/lib/slip';
+import { qrMatrix } from '../../src/lib/qr';
 
+function Qr({ text, size = 96 }: { text: string; size?: number }) {
+  const m = React.useMemo(() => qrMatrix(text), [text]); const n = m.length; const u = size / n;
+  return (
+    <View style={{ width: size, height: size, backgroundColor: '#fff' }}>
+      {m.map((row, r) => { const runs: [number, number][] = []; let c = 0;
+        while (c < n) { if (row[c]) { let e = c; while (e < n && row[e]) e++; runs.push([c, e - c]); c = e; } else c++; }
+        return runs.map(([x, w]) => <View key={`${r}-${x}`} style={{ position: 'absolute', left: x * u, top: r * u, width: w * u + 0.4, height: u + 0.4, backgroundColor: '#000' }} />); })}
+    </View>);
+}
 const L = ({ t }: { t: string }) => <Text style={{ fontSize: 11, color: colors.muted, textTransform: 'uppercase', letterSpacing: 1, marginTop: 12 }}>{t}</Text>;
 
 export default function SlipScreen() {
@@ -69,7 +79,10 @@ export default function SlipScreen() {
             <Text style={{ fontWeight: '700', fontSize: 12 }}>Package {s.package_index} of {s.package_count}</Text>
           </View>
           <L t="Order number" />
-          <Text style={{ fontSize: 34, fontWeight: '900', color: '#111', lineHeight: 40 }} adjustsFontSizeToFit numberOfLines={2}>{s.order_number}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+            <Text style={{ flex: 1, fontSize: 32, fontWeight: '900', color: '#111', lineHeight: 38 }} adjustsFontSizeToFit numberOfLines={3}>{s.order_number}</Text>
+            <View style={{ alignItems: 'center' }}><Qr text={scanUrl(s.package_id)} /><Text style={{ fontSize: 9, color: colors.muted, marginTop: 2 }}>Scan to open order</Text></View>
+          </View>
           <View style={{ borderBottomWidth: 2, borderStyle: 'dashed', borderColor: '#111', marginTop: 10 }} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
             <View style={{ flex: 1 }}><L t="Fulfilled by" /><Text style={{ fontSize: 19, fontWeight: '800' }}>{s.fulfilled_by}</Text>

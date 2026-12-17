@@ -38,7 +38,8 @@ function RootInner() {
     const sub = Notifications.addNotificationResponseReceivedListener((r) => {
       const d: any = r.notification.request.content.data ?? {};
       if (d.kind === 'assistant') router.push('/assistant');
-      else if (d.kind === 'seller_new_order') router.push('/seller/orders');
+      else if (d.kind === 'seller_new_order' || d.kind === 'seller_orders_overdue') router.push('/seller/orders');
+      else if (d.kind === 'seller_new_review') router.push({ pathname: '/seller/reviews', params: d.product_id ? { product: d.product_id } : {} });
       else if (d.kind === 'seller_approved') router.push('/shop');
       else if (d.order_id) router.push(`/order/${d.order_id}`);
       else if (d.product_id) router.push(`/product/${d.product_id}`);
@@ -74,6 +75,7 @@ function RootInner() {
           <Stack.Screen name="seller/statement" options={{ title: 'Earnings' }} />
           <Stack.Screen name="seller/orders" options={{ title: 'Shop orders' }} />
           <Stack.Screen name="seller/slip" options={{ title: 'Packing slip' }} />
+          <Stack.Screen name="seller/reviews" options={{ title: 'Reviews' }} />
         </Stack>
         <OfflineGate />
 

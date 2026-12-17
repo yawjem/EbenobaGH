@@ -363,3 +363,14 @@ Apply:
 - Redeploy the worker (new wording and email button): `supabase functions deploy send-notifications --no-verify-jwt`
 - Optional secret for the email button link: `supabase secrets set SITE_URL=https://shopebenoba.com` (this is the default).
 - Test the reminder now: `select public.queue_overdue_order_reminders();` then check `select kind, status, last_error from notification_outbox order by id desc limit 5;`
+
+## Update 32: Buy now in the app, review alerts, slip QR code, delivery switches, noindex
+
+- **App "Buy now"**: on a product, *Buy now* checks out only that product. Signed-out shoppers are sent to sign in and then land on that checkout. The rest of the cart is untouched.
+- **Seller review alerts**: when a product gets a review the shop owner gets a push + email. In **My Shop → Products**, a product with reviews shows **View reviews (n)** (with "· n new" until opened). The Reviews screen (app and web) lets the seller read each review and post one public reply.
+- **Buyer review reminder**: 10 hours after a package is delivered, each buyer who has not reviewed gets "How was “product”?" (push + email, once per package, text-only reviews). It runs hourly.
+- **Packing slip QR code**: the slip now carries a QR code that opens `shopebenoba.com/scan/<package>`. It needs a sign-in and sends the person to the right screen (admin → the order, seller → the slip, rider → the rider page, buyer → their order). Nobody else sees anything. The app uses a small QR library that is included in the files, so nothing extra needs installing. The web uses `qrcode-generator` (already in `package.json`; Vercel installs it).
+- **Delivery methods**: Admin → Delivery options now has a clear *Available / Unavailable* label with a *Switch off / Switch on* button per method. A switched-off method disappears from checkout and the server refuses orders with it.
+- **Search results**: the sign-in, cart, checkout, account, orders and saved-items pages now carry a "noindex" tag, and `robots.txt` no longer blocks them so Google can read that tag.
+
+Apply: run `supabase/migrations/031_review_alerts.sql` (if it says pg_cron is not enabled, schedule by hand: `select cron.schedule('review-reminders','15 * * * *','select public.queue_review_reminders()');`), redeploy `supabase functions deploy send-notifications --no-verify-jwt`, copy the files, push to GitHub, `bash sync-app.sh`, new app build is not needed for these (JS only).

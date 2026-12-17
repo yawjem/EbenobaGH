@@ -41,11 +41,11 @@ Deno.serve(async (req) => {
     const wanted = msg.channels.filter((c) => (job.channels as string[]).includes(c));
     const tasks: Promise<{ ok: boolean; detail?: string }>[] = [];
     if (wanted.includes('push') && prof.push_token)
-      tasks.push(sendPush(prof.push_token, msg.title, msg.body, { order_id: job.payload?.order_id, kind: job.kind }));
+      tasks.push(sendPush(prof.push_token, msg.title, msg.body, { order_id: job.payload?.order_id, product_id: job.payload?.product_id, kind: job.kind }));
     const phone = normalizeGhPhone(prof.phone);
     if (wanted.includes('sms') && phone) tasks.push(sendSms(phone, `Ebenoba GH: ${msg.body}`));
     if (wanted.includes('email') && prof.email && !prof.email.endsWith('@users.ebenoba.app'))
-      tasks.push(sendEmail(prof.email, `${msg.title} — ${job.payload?.order_number ?? 'Ebenoba GH'}`, emailHtml(prof.full_name, msg, job.kind)));
+      tasks.push(sendEmail(prof.email, `${msg.title} — ${job.payload?.order_number ?? 'Ebenoba GH'}`, emailHtml(prof.full_name, msg, job.kind, job.payload ?? {})));
 
     const results = await Promise.all(tasks);
     const failures = results.filter((r) => !r.ok);

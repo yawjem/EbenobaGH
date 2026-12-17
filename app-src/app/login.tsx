@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '../src/components/Text';
 import { Alert } from '../src/components/Dialog';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../src/lib/supabase';
 import { toE164Gh } from '../src/lib/phone';
@@ -25,7 +25,9 @@ const friendly = (m: string) =>
 
 export default function Login() {
   const [way, setWay] = useState<'phone' | 'email'>('phone');
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const { next } = useLocalSearchParams<{ next?: string }>();
+  // After signing in, carry on to where the shopper was going (e.g. a "Buy now" checkout).
+  const close = () => (typeof next === 'string' && next.startsWith('/') ? router.replace(next as any) : router.canGoBack() ? router.back() : router.replace('/'));
 
   const [gBusy, setGBusy] = useState(false);
   const google = async () => {

@@ -4,12 +4,14 @@
 export type Channel = 'push' | 'sms' | 'email';
 export type Message = { title: string; body: string; channels: Channel[] };
 // Where the email button leads, for shop owners and admins (customers use the app).
-export const LINKS: Record<string, [string, string]> = {
+export const LINKS: Record<string, [string, string | ((p: P) => string)]> = {
   seller_new_order: ['Open my orders', '/seller/orders'], seller_orders_overdue: ['Open my orders', '/seller/orders'],
   admin_slip_flag: ['Review flagged slips', '/admin/slip-flags'],
+  seller_new_review: ['View reviews', (p) => `/seller/reviews${p.product_id ? `?product=${p.product_id}` : ''}`],
+  review_reminder: ['Write a review', (p) => (p.order_id ? `/orders/${p.order_id}` : '/orders')],
 };
 
-type P = { amount_text?: string; where_text?: string; order_number?: string; shop_name?: string; reason?: string | null; pin?: string | null; courier_name?: string | null; tracking_number?: string | null; rider_name?: string | null; delivery_method?: string | null; amount?: number | string | null; count?: number | null; oldest_hours?: number | null; order_numbers?: string[] | null };
+export type P = { amount_text?: string; where_text?: string; order_number?: string; shop_name?: string; reason?: string | null; pin?: string | null; courier_name?: string | null; tracking_number?: string | null; rider_name?: string | null; delivery_method?: string | null; amount?: number | string | null; count?: number | null; oldest_hours?: number | null; order_numbers?: string[] | null; product_id?: string | null; order_id?: string | null; product_title?: string | null; rating?: number | null; comment?: string | null; more_items?: number | null };
 
 const courier = (p: P) =>
   p.courier_name ? ` Courier: ${p.courier_name}${p.tracking_number ? `, tracking no. ${p.tracking_number}` : ''}.` : '';
@@ -45,6 +47,16 @@ export function messageFor(kind: string, p: P): Message | null {
       const c = Number(p.count ?? 1); const list = (p.order_numbers ?? []).join(', ');
       return { title: c === 1 ? 'An order is waiting for you' : `${c} orders are waiting for you`,
         body: `${c === 1 ? 'An order has' : `${c} orders have`} been waiting for more than 24 hours without being started${list ? `: ${list}` : ''}${c > (p.order_numbers ?? []).length ? ' and more' : ''}. Customers have already paid. Please start packing, or cancel an order if the items cannot be supplied.`, channels: ['push', 'email'] };
+    }
+    case 'seller_new_review': {
+      const stars = '★'.repeat(Math.max(0, Math.min(5, Number(p.rating ?? 0)))) + '☆'.repeat(5 - Math.max(0, Math.min(5, Number(p.rating ?? 0))));
+      const what = p.product_title ? `“${p.product_title}”` : 'one of your products';
+      return { title: `New review: ${stars}`, body: `A customer reviewed ${what}${p.comment ? `: “${p.comment}”` : '.'} Open My Shop and tap View reviews to read it.`, channels: ['push', 'email'] };
+    }
+    case 'review_reminder': {
+      const t = (p.product_title ?? 'your item').length > 60 ? `${(p.product_title as string).slice(0, 59)}…` : (p.product_title ?? 'your item');
+      const more = Number(p.more_items ?? 0);
+      return { title: `How was “${t}”?`, body: `Your order ${n} was delivered. Drop a quick review on “${t}” to help other buyers${more > 0 ? ` (you can also review the other ${more === 1 ? 'item' : `${more} items`} in this package)` : ''}. It only takes a minute.`, channels: ['push', 'email'] };
     }
     case 'admin_slip_flag':
       return { title: 'Packing slip flagged', body: `${p.shop_name ?? 'A seller'} reported a problem on the packing slip for order ${n}${p.reason ? `: "${p.reason}"` : ''}. Please check the order details.`, channels: ['push', 'email'] };
@@ -111,7 +123,7 @@ const tracker = (kind?: string) => {
   return `<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px"><tr>${cells}</tr></table>`;
 };
 
-export const emailHtml = (name: string | null, m: Message, kind?: string) => `<!doctype html><html><body style="margin:0;background:#FAF7F7;font-family:Arial,Helvetica,sans-serif">
+export const emailHtml = (name: string | null, m: Message, kind?: string, payload: P = {}) => `<!doctype html><html><body style="margin:0;background:#FAF7F7;font-family:Arial,Helvetica,sans-serif">
 <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table width="520" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #EDE7E8">
 <tr><td style="background:#D50100;color:#fff;padding:18px 24px;font-size:20px;font-weight:bold">Ebenoba GH</td></tr>
@@ -119,7 +131,7 @@ export const emailHtml = (name: string | null, m: Message, kind?: string) => `<!
 <div style="font-size:18px;font-weight:bold;color:#88050D;margin-bottom:10px">${esc(m.title)}</div>
 ${name ? `<div>Hi ${esc(name.split(' ')[0])},</div>` : ''}<div style="margin-top:8px">${esc(m.body)}</div>
 ${tracker(kind)}
-${kind && LINKS[kind] ? `<div style="margin-top:22px"><a href="${(Deno.env.get('SITE_URL') ?? 'https://shopebenoba.com').replace(/\/$/, '')}${LINKS[kind][1]}" style="background:#D50100;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:bold;display:inline-block">${LINKS[kind][0]}</a></div><div style="margin-top:14px;color:#6B6466;font-size:12px">You can also use the Ebenoba GH app.</div>`
+${kind && LINKS[kind] ? `<div style="margin-top:22px"><a href="${(Deno.env.get('SITE_URL') ?? 'https://shopebenoba.com').replace(/\/$/, '')}${typeof LINKS[kind][1] === 'function' ? (LINKS[kind][1] as (p: P) => string)(payload) : LINKS[kind][1]}" style="background:#D50100;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:bold;display:inline-block">${LINKS[kind][0]}</a></div><div style="margin-top:14px;color:#6B6466;font-size:12px">You can also use the Ebenoba GH app.</div>`
   : `<div style="margin-top:22px;color:#6B6466;font-size:12px">Open the Ebenoba GH app and tap Orders to follow your package at any time.</div>`}</td></tr>
 <tr><td style="background:#FAF7F7;color:#6B6466;font-size:11px;padding:14px 24px;text-align:center">Ebenoba GH · Ghana's marketplace. Need help? Reply to this email.</td></tr>
 </table></td></tr></table></body></html>`;

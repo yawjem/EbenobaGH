@@ -8,6 +8,9 @@ export type Slip = {
   item_count: number; open_flag: boolean;
 };
 
+/** What the QR code on the slip opens. Opening it requires signing in; what it shows depends on who is signed in. */
+export const scanUrl = (packageId: string) => `https://shopebenoba.com/scan/${packageId}`;
+
 const c = (v?: string | null) => (v ?? '').trim();
 /** The address as separate printed lines, most specific first. */
 export function slipAddressLines(d: Slip['deliver_to']): string[] {
@@ -26,6 +29,7 @@ export function slipEta(d: Slip['delivery']): string {
 }
 export const slipDate = (iso: string) => new Date(iso).toLocaleDateString('en-GH', { day: 'numeric', month: 'short', year: 'numeric' });
 
+import { qrSvg } from './qr';
 const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m] as string));
 /** The same slip as printable HTML (used by Print and Save-as-PDF in the app). */
 export function slipHtml(s: Slip): string {
@@ -44,7 +48,8 @@ export function slipHtml(s: Slip): string {
   .foot { margin-top:14px; font-size:11px; color:#444; text-align:center; border-top:1px solid #ccc; padding-top:8px }
   </style></head><body><div class="slip">
   <div class="top"><span>PACKING SLIP</span><span>Package ${esc(s.package_index)} of ${esc(s.package_count)}</span></div>
-  <div class="l">Order number</div><div class="order">${esc(s.order_number)}</div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:14px;border-bottom:2px dashed #111;padding-bottom:12px"><div style="flex:1;min-width:0"><div class="l">Order number</div><div class="order" style="border:0;padding:0">${esc(s.order_number)}</div></div>
+  <div style="text-align:center;margin-top:10px"><div style="width:92px;height:92px">${qrSvg(scanUrl(s.package_id))}</div><div style="font-size:9px;color:#444;margin-top:2px">Scan to open order</div></div></div>
   <div class="row"><div><div class="l">Fulfilled by</div><div class="big">${esc(s.fulfilled_by)}</div>${s.shop_phone || s.shop_city ? `<div class="sm">${esc([s.shop_city, s.shop_phone].filter(Boolean).join(' · '))}</div>` : ''}</div>
   <div style="text-align:right"><div class="l">Order date</div><div class="big">${esc(slipDate(s.placed_at))}</div></div></div>
   <div class="box"><div class="l" style="margin-top:0">Deliver to</div><div class="big">${esc(d.recipient_name)}</div>${d.phone ? `<div class="big">${esc(d.phone)}</div>` : ''}${slipAddressLines(d).map((l) => `<div class="ln">${esc(l)}</div>`).join('')}</div>

@@ -16,6 +16,7 @@ export default function SellerProducts() {
   const { bottom } = useBottomSpace();
   const { shop } = useMyShop();
   const [rows, setRows] = useState<any[]>([]);
+  const [rev, setRev] = useState<Record<string, { review_count: number; unseen: number; rating_avg: number }>>({});   // product id -> reviews
   const [loading, setLoading] = useState(true);
 
   const PAGE = 40;
@@ -32,6 +33,8 @@ export default function SellerProducts() {
     if (!shop) return;
     const got = await fetchPage(0);
     setRows(got); setDone(got.length < PAGE); setLoading(false);
+    const { data: rc } = await supabase.rpc('seller_review_counts', { p_shop: shop.id });
+    setRev(Object.fromEntries(((rc as any[]) ?? []).map((x) => [x.product_id, x])));
   }, [shop?.id, fetchPage]);
   useFocusEffect(useCallback(() => { const t = setTimeout(load, q ? 350 : 0); return () => clearTimeout(t); }, [load]));
   const loadMore = async () => {
@@ -67,6 +70,13 @@ export default function SellerProducts() {
                     <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: stock === 0 ? colors.blush : low ? colors.goldSoft : colors.navySoft }}>
                       <Text style={{ fontSize: 11, fontWeight: '700', color: stock === 0 ? colors.deep : low ? colors.goldText : colors.navy }}>{stock === 0 ? 'Out of stock' : `${stock} in stock`}</Text></View>
                   </View>
+                  {!!rev[p.id]?.review_count && (
+                    <Pressable onPress={() => router.push({ pathname: '/seller/reviews', params: { product: p.id } })} hitSlop={6}
+                      style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: rev[p.id].unseen ? colors.primary : colors.navySoft }}>
+                      <Ionicons name="star" size={13} color={rev[p.id].unseen ? '#fff' : colors.gold} />
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: rev[p.id].unseen ? '#fff' : colors.navy }}>
+                        View reviews ({rev[p.id].review_count}){rev[p.id].unseen ? ` · ${rev[p.id].unseen} new` : ''}</Text>
+                    </Pressable>)}
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={colors.muted} style={{ alignSelf: 'center' }} />
               </Pressable>);

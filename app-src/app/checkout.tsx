@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, View, Pressable } from 'react-native';
 import { Text, TextInput } from '../src/components/Text';
 import { Alert } from '../src/components/Dialog';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '../src/lib/supabase';
@@ -32,7 +32,13 @@ const eta = (a: number, b: number) => (b === 0 ? 'Arrives today' : a === b ? `Ar
 const REGIONS = ['Greater Accra', 'Ashanti', 'Western', 'Central', 'Eastern', 'Volta', 'Northern', 'Upper East', 'Upper West', 'Bono', 'Bono East', 'Ahafo', 'Oti', 'Savannah', 'North East', 'Western North'];
 
 export default function Checkout() {
-  const { items, subtotal } = useCart();
+  const cart = useCart();
+  // "Buy now": ?buy=<variant>&qty=<n> checks out only that product and leaves the rest of the cart alone.
+  const { buy, qty: buyQty } = useLocalSearchParams<{ buy?: string; qty?: string }>();
+  const items = React.useMemo(() => buy
+    ? cart.items.filter((i) => i.variantId === buy).map((i) => ({ ...i, qty: Math.max(1, Math.min(Number(buyQty) || 1, i.stock || 99)) }))
+    : cart.items, [cart.items, buy, buyQty]);
+  const subtotal = items.reduce((n, i) => n + i.qty * i.price, 0);
   const { session, profile } = useAuth();
   const [addresses, setAddresses] = useState<any[]>([]);
   const [addrId, setAddrId] = useState<string | null>(null);
@@ -204,7 +210,7 @@ export default function Checkout() {
 
       <Text style={{ fontSize: 17, fontWeight: '800', color: colors.deep, marginTop: 24 }}>Summary</Text>
       <View style={{ marginTop: 8, padding: 14, backgroundColor: colors.sand, borderRadius: radius.md, borderWidth: 1, borderColor: colors.goldSoft }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text>Items ({items.reduce((n, i) => n + i.qty, 0)})</Text><Text style={{ fontWeight: '700' }}>{ghs(subtotal)}</Text></View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text>Items ({items.reduce((n, i) => n + i.qty, 0)}){buy ? ' · buying this item only' : ''}</Text><Text style={{ fontWeight: '700' }}>{ghs(subtotal)}</Text></View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
           <Text>Delivery{chosen ? ` · ${chosen.method_label}` : ''}</Text><Text style={{ fontWeight: '700' }}>{chosen ? ghs(chosen.fee) : '—'}</Text></View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderColor: colors.goldSoft }}>

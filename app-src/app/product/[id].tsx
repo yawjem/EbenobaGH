@@ -81,6 +81,16 @@ export default function ProductPage() {
     Alert.alert('Added to your cart', p.title, [{ text: 'Keep shopping', style: 'cancel' }, { text: 'View cart', onPress: () => router.push('/cart') }], 'success');
   };
 
+  // Buy now: this one product goes straight to checkout (signed-out shoppers sign in first, then land on the same checkout).
+  const buyNow = () => {
+    if (!variant) return;
+    cart.add({ variantId: variant.id, productId: p.id, title: p.title, variantLabel: variant.label, price: unit,
+      image: p.image_url, stock: variant.stock_qty, shopName: p.shop_name }, 1);
+    const params = { buy: variant.id, qty: '1' };
+    if (!session) return router.push({ pathname: '/login', params: { next: `/checkout?buy=${variant.id}&qty=1` } });
+    router.push({ pathname: '/checkout', params });
+  };
+
   const toggleWish = async () => {
     if (!session) return router.push('/login');
     if (wished) await supabase.from('wishlist_items').delete().eq('product_id', p.id).eq('user_id', session.user.id);
@@ -172,7 +182,11 @@ export default function ProductPage() {
       </ScrollView>
 
       <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: 12, paddingBottom: 12 + bottom, backgroundColor: '#fff', borderTopWidth: 1, borderColor: colors.border }}>
-        <Button title={outOfStock ? 'Out of stock' : 'Add to cart'} disabled={outOfStock} onPress={addToCart} />
+        {outOfStock ? <Button title="Out of stock" disabled onPress={addToCart} /> : (
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button title="Add to cart" variant="soft" onPress={addToCart} style={{ flex: 1 }} />
+            <Button title="Buy now" onPress={buyNow} style={{ flex: 1 }} />
+          </View>)}
       </View>
     </View>
   );
