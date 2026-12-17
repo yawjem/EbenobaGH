@@ -7,7 +7,7 @@ import { signOut, useRequireRole } from '@/lib/auth';
 const NAV = [
   ['/admin', 'Overview'], ['/admin/orders', 'Orders'], ['/admin/applications', 'Seller applications'], ['/admin/shops', 'Shops'], ['/admin/products', 'Products'],
   ['/admin/delivery', 'Delivery options'], ['/admin/riders', 'Riders'], ['/admin/promotions', 'Promotions'], ['/admin/returns', 'Returns'], ['/admin/reviews', 'Reviews'],
-  ['/admin/complaints', 'Complaints'], ['/admin/earnings', 'Earnings & payouts'], ['/admin/settings', 'Settings'],
+  ['/admin/complaints', 'Complaints'], ['/admin/slip-flags', 'Slip flags'], ['/admin/earnings', 'Earnings & payouts'], ['/admin/settings', 'Settings'],
 ];
 
 export default function AdminLayout({ children }: { children: ReactNode }) {

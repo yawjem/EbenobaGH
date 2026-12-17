@@ -154,3 +154,28 @@ html, body { max-width: 100%; overflow-x: clip; }
   .st-pick { padding: 10px; } .st-thumbs button { flex-basis: 56px; height: 56px; }
 }
 @media (max-width: 340px) { .st-grid { grid-template-columns: 1fr 1fr; gap: 8px; } .st-actions .st-link { padding: 8px 6px; } .st-title { font-size: 18px; } }
+
+/* ---- packing slip (seller) ---- */
+.slip { max-width: 640px; border: 2px solid #111; border-radius: 6px; padding: 18px 20px; background: #fff; color: #111; }
+.slip-top { display: flex; justify-content: space-between; font-weight: 800; font-size: 13px; letter-spacing: .08em; }
+.slip-label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #555; margin-top: 12px; }
+.slip-order { font-size: 40px; line-height: 1.1; font-weight: 900; letter-spacing: .02em; word-break: break-all; padding-bottom: 12px; border-bottom: 2px dashed #111; }
+.slip-row { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.slip-big { font-size: 20px; font-weight: 800; }
+.slip-phone { font-size: 20px; font-weight: 800; margin: 2px 0; }
+.slip-line { font-size: 15px; margin-top: 2px; }
+.slip-sm { font-size: 12px; color: #444; margin-top: 2px; }
+.slip-box { border: 1.5px solid #111; border-radius: 6px; padding: 10px 14px 12px; margin-top: 14px; }
+.slip-items { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+.slip-items th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; border-bottom: 2px solid #111; padding: 4px 6px; }
+.slip-items td { padding: 8px 6px; border-bottom: 1px solid #bbb; vertical-align: top; }
+.slip-total { text-align: right; font-weight: 800; margin-top: 8px; }
+.slip-foot { margin-top: 14px; font-size: 11px; color: #444; text-align: center; border-top: 1px solid #ccc; padding-top: 8px; }
+@media (max-width: 520px) { .slip-order { font-size: 28px; } }
+@media print {
+  body * { visibility: hidden !important; }
+  .slip-print, .slip-print * { visibility: visible !important; }
+  .slip-print { position: absolute; left: 0; top: 0; width: 100%; }
+  .slip { border-width: 2px; max-width: none; margin: 0 auto; }
+  @page { margin: 10mm; }
+}

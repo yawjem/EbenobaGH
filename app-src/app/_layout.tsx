@@ -73,6 +73,7 @@ function RootInner() {
           <Stack.Screen name="seller/payments" options={{ title: 'Payout details' }} />
           <Stack.Screen name="seller/statement" options={{ title: 'Earnings' }} />
           <Stack.Screen name="seller/orders" options={{ title: 'Shop orders' }} />
+          <Stack.Screen name="seller/slip" options={{ title: 'Packing slip' }} />
         </Stack>
         <OfflineGate />
 

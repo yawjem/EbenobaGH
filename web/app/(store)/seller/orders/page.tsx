@@ -1,5 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useMyShop } from '@/lib/seller';
 import { EvidencePhotos } from '@/components/EvidencePhotos';
@@ -12,6 +14,7 @@ const REASON: Record<string, string> = { damaged_in_transit: 'Broke in transport
 
 export default function Orders() {
   const { shop } = useMyShop();
+  const router = useRouter();
   const [tab, setTab] = useState(0); const [q, setQ] = useState('');
   const [pkgs, setPkgs] = useState<any[] | null>(null); const [returns, setReturns] = useState<any[]>([]);
   const [busy, setBusy] = useState<string | null>(null); const [err, setErr] = useState<string | null>(null);
@@ -39,7 +42,9 @@ export default function Orders() {
   const setStatus = async (id: string, status: string) => {
     setBusy(id); setErr(null);
     const { error } = await supabase.from('packages').update({ status }).eq('id', id);
-    setBusy(null); if (error) return setErr('Could not update: ' + error.message); load();
+    setBusy(null); if (error) return setErr('Could not update: ' + error.message);
+    if (status === 'ready') return router.push(`/seller/orders/${id}/slip?new=1`);   // packed: show the packing slip to print
+    load();
   };
   const cancel = (p: any) => { if (confirm('Cancel this package?\n\nUse this only if the items cannot be supplied. The customer will be told, and Ebenoba GH will refund them.')) setStatus(p.id, 'cancelled'); };
   const approve = async (r: any) => {
@@ -92,6 +97,7 @@ export default function Orders() {
           {['paid', 'processing'].includes(p.status) && <div className="sc-actions" style={{ marginTop: 10 }}>
             <button className="btn" disabled={busy === p.id} onClick={() => setStatus(p.id, p.status === 'paid' ? 'processing' : 'ready')}>{p.status === 'paid' ? 'Start packing' : 'Packed — ready to ship'}</button>
             <button className="btn ghost" disabled={busy === p.id} onClick={() => cancel(p)}>Can’t supply</button></div>}
+          {['processing', 'ready', 'assigned', 'awaiting_pickup', 'dispatched', 'in_transit'].includes(p.status) && <div style={{ marginTop: 10 }}><Link className="btn soft" href={`/seller/orders/${p.id}/slip`}>Packing slip</Link></div>}
           {p.status === 'ready' && <div style={{ color: '#0A5F67', fontSize: 12, marginTop: 8 }}>Ebenoba GH will assign a rider or courier to collect this package.</div>}
         </div>))}
       {rejecting && (

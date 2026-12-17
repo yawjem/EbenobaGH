@@ -26,4 +26,8 @@ if ! grep -q '"react-native-webview"' "$APP/package.json" || ! grep -q '"expo-lo
   echo "!! One-time install needed (map pin for addresses). Run:   cd $APP   then   npx expo install react-native-webview expo-location"
   echo "   Also copy app-src/app.json over $APP/app.json (it adds the location permission text), then make a new app build."
 fi
+if ! grep -q '"expo-print"' "$APP/package.json" || ! grep -q '"expo-sharing"' "$APP/package.json"; then
+  echo
+  echo "!! One-time install needed (packing slips: print and PDF). Run:   cd $APP   then   npx expo install expo-print expo-sharing   (then make a new app build)"
+fi
 echo "Now run:   cd $APP   then   npx expo install expo-linking   then   npx expo start -c"

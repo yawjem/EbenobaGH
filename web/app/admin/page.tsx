@@ -15,7 +15,7 @@ export default function Overview() {
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const iso = today.toISOString();
       const head = { count: 'exact' as const, head: true };
-      const [ordersToday, paidToday, toAssign, inTransit, review, returns, complaints, lowStock, pendingShops] = await Promise.all([
+      const [ordersToday, paidToday, toAssign, inTransit, review, returns, complaints, lowStock, pendingShops, slipFlags] = await Promise.all([
         count(supabase.from('orders').select('id', head).gte('created_at', iso)),
         supabase.from('orders').select('total').eq('status', 'paid').gte('created_at', iso),
         count(supabase.from('packages').select('id', head).in('status', ['paid', 'processing', 'ready'])),
@@ -25,9 +25,10 @@ export default function Overview() {
         count(supabase.from('complaints').select('id', head).in('status', ['open', 'in_review'])),
         count(supabase.from('product_variants').select('id', head).eq('is_active', true).lte('stock_qty', 5)),
         count(supabase.from('shops').select('id', head).eq('status', 'pending')),
+        count(supabase.from('packing_slip_flags').select('id', head).eq('status', 'open')),
       ]);
       setS({
-        ordersToday, toAssign, inTransit, review, returns, complaints, lowStock, pendingShops,
+        ordersToday, toAssign, inTransit, review, returns, complaints, lowStock, pendingShops, slipFlags,
         revenueToday: (paidToday.data ?? []).reduce((n: number, o: any) => n + Number(o.total), 0),
       });
       const r = await supabase.from('orders')
@@ -51,6 +52,7 @@ export default function Overview() {
         <Stat label="Open complaints" value={s.complaints} warn={s.complaints > 0} />
         <Stat label="Low-stock variants (≤5)" value={s.lowStock} tone="gold" />
       </div>
+      {s.slipFlags > 0 && <div className="notice err" style={{ marginTop: 14 }}>{s.slipFlags} packing slip(s) flagged by sellers — <Link href="/admin/slip-flags">review</Link></div>}
       {s.pendingShops > 0 && <div className="notice err" style={{ marginTop: 14 }}>{s.pendingShops} shop(s) waiting for approval — <Link href="/admin/shops">review</Link></div>}
 
       <h2 style={{ marginTop: 24 }}>Latest orders</h2>

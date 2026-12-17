@@ -3,7 +3,7 @@ import { ActivityIndicator, FlatList, Modal, Pressable, View } from 'react-nativ
 import { Text, TextInput } from '../../src/components/Text';
 import { EvidencePhotos } from '../../src/components/EvidencePhotos';
 import { Alert } from '../../src/components/Dialog';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { supabase } from '../../src/lib/supabase';
 import { useMyShop } from '../../src/lib/seller';
 import { colors, radius } from '../../src/lib/theme';
@@ -23,6 +23,7 @@ const REASON: Record<string, string> = { damaged_in_transit: 'Broke in transport
 
 export default function SellerOrders() {
   const { shop } = useMyShop();
+  const router = useRouter();
   const [tab, setTab] = useState(0);
   const [pkgs, setPkgs] = useState<any[]>([]);
   const [returns, setReturns] = useState<any[]>([]);
@@ -49,6 +50,7 @@ export default function SellerOrders() {
     const { error } = await supabase.from('packages').update({ status }).eq('id', id);
     setBusy(null);
     if (error) return Alert.alert('Could not update', error.message);
+    if (status === 'ready') { router.push({ pathname: '/seller/slip', params: { id, fresh: '1' } }); return; }   // packed: show the packing slip to print
     load();
   };
   const cancel = (p: any) => Alert.alert('Cancel this package?',
@@ -133,6 +135,8 @@ export default function SellerOrders() {
                     onPress={() => setStatus(p.id, p.status === 'paid' ? 'processing' : 'ready')} style={{ flex: 2, paddingVertical: 10 }} />
                   <Button title="Can't supply" variant="outline" disabled={busy === p.id} onPress={() => cancel(p)} style={{ flex: 1, paddingVertical: 10 }} />
                 </View>)}
+              {['processing', 'ready', 'assigned', 'awaiting_pickup', 'dispatched', 'in_transit'].includes(p.status) && (
+                <Button title="Packing slip" variant="soft" onPress={() => router.push({ pathname: '/seller/slip', params: { id: p.id } })} style={{ marginTop: 10, paddingVertical: 10 }} />)}
               {p.status === 'ready' && <Text style={{ color: colors.tealText, fontSize: 12, marginTop: 8 }}>Ebenoba GH will assign a rider or courier to collect this package.</Text>}
             </View>)} />)}
       <Modal visible={!!rejecting} transparent animationType="fade" onRequestClose={() => setRejecting(null)}>

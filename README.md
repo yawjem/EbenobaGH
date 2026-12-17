@@ -342,3 +342,12 @@ select cron.schedule('assistant-nudges','0 10,14,18 * * *', $$ select net.http_p
 ## Update 29: Verification codes no longer create registered users
 
 Requesting an SMS/email code made Supabase Auth add a placeholder row to `auth.users`, and that row immediately got a profile, so the person looked registered. `supabase/migrations/028_profile_only_when_verified.sql` creates the profile only once the phone/email is confirmed (Google sign-ins arrive confirmed, so they are unaffected), and removes existing unverified placeholders. Run it once in the Supabase SQL editor; no app or function changes.
+
+## Update 30: Packing slips
+
+When a seller taps **Packed — ready to ship**, the packing slip opens (also available later from the **Packing slip** button on the order).
+- The slip shows the order number in very large type, **Fulfilled by** the shop, order date, package x of y, the buyer's name, phone and full address, the delivery method and expected date, and a tick-list of items with SKU and quantity. No prices and no delivery code are printed.
+- It is read-only. A wrong detail is reported with **Something on this slip is wrong**; it appears for the admin under **Admin → Slip flags** (and as a notice on the Overview). The admin checks the order and closes the flag.
+- **App:** view, **Print slip** (phone print dialog) and **Save as PDF** (share/save). Needs `npx expo install expo-print expo-sharing` once and a new build (`bash sync-app.sh` reminds you).
+- **Web:** a print-ready page; **Print slip** opens the browser print window, where "Save as PDF" downloads it. No extra packages.
+- Database: run `supabase/migrations/029_packing_slips.sql` (table `packing_slip_flags`, functions `packing_slip`, `flag_packing_slip`, `resolve_slip_flag`).
