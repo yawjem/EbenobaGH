@@ -17,7 +17,8 @@ function ProductCardBase({ p, width }: { p: FeedProduct; width?: number }) {
   return (
     <Pressable style={[s.card, width ? { width } : { flex: 1 }]} onPress={() => router.push(`/product/${p.id}`)}>
       <View>
-        <Image source={{ uri: p.image_url ?? undefined }} style={s.img} resizeMethod="resize" fadeDuration={0} />   {/* 'resize' decodes the photo at tile size instead of full size: far less memory */}
+        {/* 'resize' decodes the photo at tile size instead of full size: far less memory */}
+        <Image source={{ uri: p.image_url ?? undefined }} style={s.img} resizeMethod="resize" fadeDuration={0} />
         {off > 0 && <View style={s.badge}><Text style={s.badgeText}>-{off}%</Text></View>}
         {!p.in_stock && <View style={s.sold}><Text style={s.soldText}>Out of stock</Text></View>}
       </View>

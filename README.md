@@ -374,3 +374,6 @@ Apply:
 - **Search results**: the sign-in, cart, checkout, account, orders and saved-items pages now carry a "noindex" tag, and `robots.txt` no longer blocks them so Google can read that tag.
 
 Apply: run `supabase/migrations/031_review_alerts.sql` (if it says pg_cron is not enabled, schedule by hand: `select cron.schedule('review-reminders','15 * * * *','select public.queue_review_reminders()');`), redeploy `supabase functions deploy send-notifications --no-verify-jwt`, copy the files, push to GitHub, `bash sync-app.sh`, new app build is not needed for these (JS only).
+
+### Update 33
+Admins and riders who sign in on the normal web sign-in page are now sent straight to /admin or /rider.

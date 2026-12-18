@@ -31,8 +31,11 @@ function Form() {
   // signed in already (or just now): go where they were headed
   useEffect(() => {
     if (loading || !session || !profile) return;
-    const home = profile.role === 'admin' ? '/admin' : profile.role === 'rider' ? '/rider' : '/';
-    router.replace(next ?? home);
+    // Staff go straight to their own screen. A shopper's "next" (e.g. a product page) is ignored for them,
+    // unless it already points inside their area (/admin..., /rider..., or a scanned slip).
+    const area = profile.role === 'admin' ? '/admin' : profile.role === 'rider' ? '/rider' : null;
+    if (area) router.replace(next && (next.startsWith(area) || next.startsWith('/scan/')) ? next : area);
+    else router.replace(next ?? '/');
   }, [loading, session?.user.id, profile?.id]);
 
   const run = async (fn: () => Promise<void>) => { setBusy(true); setErr(null); setInfo(null); try { await fn(); } finally { setBusy(false); } };
