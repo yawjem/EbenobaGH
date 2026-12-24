@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useCart } from '../../src/state/cart';
 import { useAuth } from '../../src/state/auth';
+import { useMaintenance, MAINTENANCE_FALLBACK } from '../../src/lib/maintenance';
 import { colors, radius } from '../../src/lib/theme';
 import { ghs } from '../../src/lib/format';
 import { Button, Empty } from '../../src/components/ui';
@@ -15,6 +16,7 @@ import { ListRowSkeleton } from '../../src/components/Skeleton';
 export default function Cart() {
   const { items, subtotal, setQty, remove, ready } = useCart();
   const { session } = useAuth();
+  const maint = useMaintenance();
 
   if (!ready) return <ListRowSkeleton count={3} />;
   if (!items.length) return <Empty icon="cart-outline" title="Your cart is empty" text="Find something you love and tap “Add to cart”." />;
@@ -49,6 +51,11 @@ export default function Cart() {
           <Ionicons name="bicycle-outline" size={16} color={colors.teal} />
           <Text style={{ color: colors.tealText, fontSize: 12, fontWeight: '600', flex: 1 }}>Choose your delivery method and time at checkout.</Text>
         </View>
+        {maint.on && (
+          <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8, padding: 10, backgroundColor: colors.goldSoft, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.gold }}>
+            <Ionicons name="construct" size={18} color={colors.goldText} />
+            <Text style={{ color: colors.goldText, fontSize: 12, fontWeight: '600', flex: 1 }}>{maint.message || MAINTENANCE_FALLBACK}</Text>
+          </View>)}
         <Button title={session ? 'Checkout' : 'Sign in to checkout'} onPress={() => router.push(session ? '/checkout' : '/login')} />
       </View>
     </View>

@@ -41,6 +41,16 @@ Deno.serve(async (req) => {
   })();
 
   const admin = adminClient();
+
+  // Maintenance switch (Admin → Settings). Admins can still place test orders.
+  const { data: mset } = await admin.from('platform_settings').select('key,value').in('key', ['maintenance_mode', 'maintenance_message']);
+  const mm = Object.fromEntries((mset ?? []).map((r: any) => [r.key, r.value]));
+  if (mm.maintenance_mode === true || mm.maintenance_mode === 'true') {
+    const { data: who } = await admin.from('profiles').select('role').eq('id', user.id).maybeSingle();
+    if (who?.role !== 'admin')
+      return json({ error: typeof mm.maintenance_message === 'string' && mm.maintenance_message ? mm.maintenance_message : 'Checkout is paused for maintenance. Please try again soon.', code: 'maintenance' }, 503);
+  }
+
   const { data: order, error } = await admin.rpc('create_order', {
     p_buyer: user.id, p_address: body.address_id, p_items: items,
     p_method: typeof body.method === 'string' ? body.method : null,

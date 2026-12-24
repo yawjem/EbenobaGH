@@ -4,17 +4,20 @@ import { useRouter } from 'next/navigation';
 import { useCart } from '@/lib/cart';
 import { useSession } from '@/lib/session';
 import { ghs } from '@/lib/format';
+import { useMaintenance, MAINTENANCE_FALLBACK } from '@/lib/maintenance';
 
 export default function CartPage() {
   const { items, subtotal, ready, setQty, remove } = useCart();
   const { session } = useSession();
   const router = useRouter();
+  const maint = useMaintenance();
   if (!ready) return <div className="st-skel" style={{ height: 220 }} />;
   if (!items.length) return <div className="st-empty"><h2>Your cart is empty</h2><p>Find something you love and add it to your cart.</p><Link className="btn" href="/">Start shopping</Link></div>;
   const blocked = items.some((i) => i.stock <= 0);
   return (
     <>
       <h1>Your cart</h1>
+      {maint.on && <div style={{ marginTop: 10, padding: 12, borderRadius: 10, background: '#FFF4D6', border: '1px solid #F2B134', color: '#7A4B00', fontSize: 14 }}><b>🛠 Checkout is paused</b><br />{maint.message || MAINTENANCE_FALLBACK}</div>}
       <div className="st-two" style={{ marginTop: 14 }}>
         <div className="st-box">
           {items.map((i) => (

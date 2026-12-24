@@ -17,6 +17,22 @@ export default function Settings() {
   };
   useEffect(() => { load(); }, []);
 
+  const mode = settings.find((x) => x.key === 'maintenance_mode');
+  const mmsg = settings.find((x) => x.key === 'maintenance_message');
+  const on = mode?.value === true;
+  const [text, setText] = useState<string | null>(null);
+  const toggleMaintenance = async () => {
+    if (!on && !confirm('Pause checkouts for everyone? Shoppers can still browse and chat with Ebo.')) return;
+    const { error } = await supabase.from('platform_settings').update({ value: !on }).eq('key', 'maintenance_mode');
+    setMsg(error ? { ok: false, text: error.message } : { ok: true, text: !on ? 'Maintenance is ON. Checkouts are paused.' : 'Maintenance is OFF. Checkouts are open.' });
+    load();
+  };
+  const saveMessage = async () => {
+    const { error } = await supabase.from('platform_settings').update({ value: (text ?? mmsg?.value ?? '').toString() }).eq('key', 'maintenance_message');
+    setMsg(error ? { ok: false, text: error.message } : { ok: true, text: 'Message saved.' });
+    load();
+  };
+
   const saveSetting = async (key: string, raw: string) => {
     const value = raw === 'true' || raw === 'false' ? raw === 'true' : Number(raw);
     if (typeof value === 'number' && Number.isNaN(value)) return setMsg({ ok: false, text: 'Enter a number.' });
@@ -36,10 +52,25 @@ export default function Settings() {
     <>
       <PageHeader title="Settings" sub="Rules the whole marketplace follows." />
       {msg && <div className={`notice ${msg.ok ? 'ok' : 'err'}`}>{msg.text}</div>}
+      {mode && (
+        <div className="card" style={{ marginBottom: 24, padding: 16, border: `2px solid ${on ? '#D50100' : 'var(--border)'}`, borderRadius: 12 }}>
+          <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+            <div>
+              <h2 style={{ margin: 0 }}>Maintenance mode: {on ? 'ON' : 'OFF'}</h2>
+              <p className="muted small" style={{ margin: '4px 0 0' }}>{on ? 'Checkouts are paused for shoppers. Browsing, search and Ebo still work. Admins can still place test orders.' : 'Turn this on while fixing bugs or doing maintenance. It pauses new checkouts only. Payments already in progress still complete.'}</p>
+            </div>
+            <button className={`btn ${on ? '' : 'ghost'}`} onClick={toggleMaintenance}>{on ? 'Turn off, reopen checkouts' : 'Turn on, pause checkouts'}</button>
+          </div>
+          <label className="small muted" style={{ display: 'block', marginTop: 12 }}>Message shoppers see</label>
+          <textarea rows={2} style={{ width: '100%' }} defaultValue={String(mmsg?.value ?? '')} onChange={(e) => setText(e.target.value)} />
+          <button className="btn soft sm" style={{ marginTop: 6 }} onClick={saveMessage}>Save message</button>
+        </div>
+      )}
+
       <h2>Marketplace rules</h2>
       <div className="table-wrap" style={{ marginBottom: 24 }}><table>
         <thead><tr><th>Setting</th><th>What it does</th><th style={{ width: 140 }}>Value</th></tr></thead>
-        <tbody>{settings.map((s) => {
+        <tbody>{settings.filter((s) => !s.key.startsWith('maintenance_')).map((s) => {
           const v = String(s.value);
           return (<tr key={s.key}><td><code>{s.key}</code></td><td className="muted">{s.description}</td>
             <td>{v === 'true' || v === 'false'

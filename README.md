@@ -377,3 +377,10 @@ Apply: run `supabase/migrations/031_review_alerts.sql` (if it says pg_cron is no
 
 ### Update 33
 Admins and riders who sign in on the normal web sign-in page are now sent straight to /admin or /rider.
+
+### Update 34
+Maintenance switch + payment note. Run `supabase/migrations/032_maintenance_mode.sql`, redeploy `checkout` (`npx supabase functions deploy checkout`), push to GitHub, `bash sync-app.sh`.
+- Admin → Settings has a "Maintenance mode" card: one button pauses checkouts for everyone except admins (who can still test); the message shoppers see is editable.
+- Shoppers can still browse, search and chat with Ebo. Payments already in progress still complete.
+- Cart and checkout (web and app) show the notice; Pay is disabled; the server refuses too (so old app builds are blocked as well).
+- Checkout shows "All payments are temporarily powered by Ase Studio."

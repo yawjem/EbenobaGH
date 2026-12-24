@@ -1,4 +1,5 @@
 'use client';
+import { useMaintenance, MAINTENANCE_FALLBACK } from '@/lib/maintenance';
 import { MapPinPicker, Pin } from '@/components/MapPinPicker';
 import { addressLine, hasPin, startPoint } from '@/lib/address';
 import { useEffect, useMemo, useState } from 'react';
@@ -17,6 +18,8 @@ const eta = (a: number, b: number) => (b === 0 ? 'Arrives today' : a === b ? `Ar
 
 export default function Checkout() {
   const { session, profile, loading } = useRequireSignIn();
+  const maint = useMaintenance();
+  const paused = maint.on && profile?.role !== 'admin';
   const cart = useCart();
   // "Buy now": ?buy=<variant>&qty=<n> checks out only that product; the rest of the cart is left alone.
   const [buy, setBuy] = useState<{ v: string; q: number } | null>(null);
@@ -97,6 +100,7 @@ export default function Checkout() {
 
   const pay = async () => {
     setErr(null);
+    if (paused) return setErr(maint.message || MAINTENANCE_FALLBACK);
     if (!addrId) return setErr('Choose or add a delivery address first.');
     const sel = addresses.find((a) => a.id === addrId);
     if (sel && sel.country_code === 'GH' && !hasPin(sel)) return setErr('Please pin this address on the map first. The rider needs the exact spot.');
@@ -201,7 +205,9 @@ export default function Checkout() {
           <div className="r t"><span>Total</span><span>{ghs(subtotal + (chosen?.fee ?? 0))}</span></div>
           <p className="muted small">Item prices are confirmed again when you pay, so a price change never surprises you.</p>
           <div className="st-trust">Secure payment with MTN MoMo, Telecel Cash, AT Money or card.</div>
-          <button className="btn" style={{ width: '100%', marginTop: 14, padding: 14, fontSize: 15 }} disabled={!chosen || busy || items.some((i) => i.stock <= 0)} onClick={pay}>{busy ? 'Opening payment…' : chosen ? `Pay ${ghs(subtotal + chosen.fee)}` : 'Pay now'}</button>
+          <p className="muted small" style={{ margin: '8px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><img src="/ase-studio.png" alt="Ase Studio" width={20} height={20} />All payments are temporarily powered by Ase Studio.</p>
+          {paused && <div style={{ marginTop: 12, padding: 12, borderRadius: 10, background: '#FFF4D6', border: '1px solid #F2B134', color: '#7A4B00', fontSize: 14 }}><b>🛠 Checkout is paused</b><br />{maint.message || MAINTENANCE_FALLBACK}</div>}
+          <button className="btn" style={{ width: '100%', marginTop: 14, padding: 14, fontSize: 15 }} disabled={paused || !chosen || busy || items.some((i) => i.stock <= 0)} onClick={pay}>{busy ? 'Opening payment…' : chosen ? `Pay ${ghs(subtotal + chosen.fee)}` : 'Pay now'}</button>
         </aside>
       </div>
     </>

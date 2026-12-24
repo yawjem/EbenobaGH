@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, View, Pressable } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, View, Pressable } from 'react-native';
 import { Text, TextInput } from '../src/components/Text';
 import { Alert } from '../src/components/Dialog';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -17,6 +17,7 @@ import { column } from '../src/lib/responsive';
 import { Skeleton } from '../src/components/Skeleton';
 import { MapPinPicker, Pin } from '../src/components/MapPinPicker';
 import { addressLine, hasPin, startPoint } from '../src/lib/address';
+import { useMaintenance, MAINTENANCE_FALLBACK } from '../src/lib/maintenance';
 
 type Opt = { method: string; method_label: string; kind: string; speed: string; speed_label: string; fee: number; min_days: number; max_days: number; eta_from?: string; eta_to?: string; available?: boolean; reason?: string | null };
 const METHOD_HINT: Record<string, string> = {
@@ -40,6 +41,8 @@ export default function Checkout() {
     : cart.items, [cart.items, buy, buyQty]);
   const subtotal = items.reduce((n, i) => n + i.qty * i.price, 0);
   const { session, profile } = useAuth();
+  const maint = useMaintenance();
+  const paused = maint.on && profile?.role !== 'admin';
   const [addresses, setAddresses] = useState<any[]>([]);
   const [addrId, setAddrId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -108,6 +111,7 @@ export default function Checkout() {
   };
 
   const pay = async () => {
+    if (paused) return Alert.alert('Checkout is paused', maint.message || MAINTENANCE_FALLBACK, undefined, 'warn');
     if (!addrId) return Alert.alert('Delivery address needed', 'Choose or add a delivery address first.');
     const sel = addresses.find((a) => a.id === addrId);
     if (sel && sel.country_code === 'GH' && !hasPin(sel)) return Alert.alert('Pin this address on the map', 'The rider needs the exact spot. Tap "Pin this address on the map" under the address.');
@@ -120,6 +124,9 @@ export default function Checkout() {
     });
     setBusy(false);
     if (error || !data?.authorization_url) {
+      let m: string | undefined = data?.error;
+      if (!m && (error as any)?.context?.json) { try { m = (await (error as any).context.json())?.error; } catch { /* ignore */ } }
+      if (m && /maintenance/i.test(m)) return Alert.alert('Checkout is paused', m, undefined, 'warn');
       return Alert.alert('Payment could not be started', error?.message ?? 'The payment service has not been connected.');
     }
     // The cart is only emptied once payment is confirmed (see the order screen), so a cancelled payment loses nothing.
@@ -221,7 +228,17 @@ export default function Checkout() {
         <Ionicons name="shield-checkmark" size={22} color={colors.teal} />
         <Text style={{ flex: 1, color: colors.tealText, fontWeight: '600' }}>Secure payment with MTN MoMo, Telecel Cash, AT Money or card.</Text>
       </View>
-      <Button title={chosen ? `Pay ${ghs(subtotal + chosen.fee)}` : 'Pay now'} disabled={!chosen} loading={busy} onPress={pay} style={{ marginTop: 16 }} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 8 }}>
+        <Image source={require('../assets/ase-studio.png')} style={{ width: 20, height: 20 }} resizeMode="contain" />
+        <Text style={{ color: colors.muted, fontSize: 12 }}>All payments are temporarily powered by Ase Studio.</Text>
+      </View>
+      {paused && (
+        <View style={{ marginTop: 12, padding: 12, borderRadius: radius.md, backgroundColor: colors.goldSoft, borderWidth: 1, borderColor: colors.gold, flexDirection: 'row', gap: 10 }}>
+          <Ionicons name="construct" size={22} color={colors.goldText} />
+          <View style={{ flex: 1 }}><Text style={{ fontWeight: '800', color: colors.goldText }}>Checkout is paused</Text>
+            <Text style={{ color: colors.goldText, marginTop: 2 }}>{maint.message || MAINTENANCE_FALLBACK}</Text></View>
+        </View>)}
+      <Button title={chosen ? `Pay ${ghs(subtotal + chosen.fee)}` : 'Pay now'} disabled={!chosen || paused} loading={busy} onPress={pay} style={{ marginTop: 16 }} />
       <MapPinPicker visible={picking !== null} start={startPoint(picking && picking !== 'new' ? addresses.find((a) => a.id === picking)?.region : f.region, picking && picking !== 'new' ? addresses.find((a) => a.id === picking)?.city : f.city)}
         initial={picking === 'new' ? pin : null} onCancel={() => setPicking(null)}
         onConfirm={async (p) => {
