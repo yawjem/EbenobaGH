@@ -384,3 +384,10 @@ Maintenance switch + payment note. Run `supabase/migrations/032_maintenance_mode
 - Shoppers can still browse, search and chat with Ebo. Payments already in progress still complete.
 - Cart and checkout (web and app) show the notice; Pay is disabled; the server refuses too (so old app builds are blocked as well).
 - Checkout shows "All payments are temporarily powered by Ase Studio."
+
+### Update 35
+Opening splash + Android download page. Run `supabase/migrations/033_app_download.sql`, push to GitHub, `bash sync-app.sh`.
+- App: `AnimatedSplash.tsx` (logo settles in, crimson bar fills, fades out) shown over the app at launch.
+- Web: `/download` page (reasons to use the app, install steps), a footer-menu link, and a slim banner for Android visitors once a link is set.
+- Admin → Settings → "Android app download": paste the direct .apk link (+ optional version). Empty = button shows "coming soon".
+- Build the APK: inside `app-src/ebenoba-app` run `npx eas-cli build -p android --profile preview` (uses `eas.json`, which `sync-app.sh` adds). Download the .apk from the Expo link, upload it to Supabase → Storage → `downloads` (public bucket; free plan limit 50 MB per file), copy its public link into Admin.

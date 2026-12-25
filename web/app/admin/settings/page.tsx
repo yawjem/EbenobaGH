@@ -33,6 +33,20 @@ export default function Settings() {
     load();
   };
 
+  const apkUrl = settings.find((x) => x.key === 'apk_url');
+  const apkVer = settings.find((x) => x.key === 'apk_version');
+  const [au, setAu] = useState<string | null>(null);
+  const [av, setAv] = useState<string | null>(null);
+  const saveApk = async () => {
+    const url = (au ?? String(apkUrl?.value ?? '')).trim();
+    if (url && !/^https:\/\//.test(url)) return setMsg({ ok: false, text: 'The link must start with https://' });
+    const a = await supabase.from('platform_settings').update({ value: url }).eq('key', 'apk_url');
+    const b = await supabase.from('platform_settings').update({ value: (av ?? String(apkVer?.value ?? '')).trim() }).eq('key', 'apk_version');
+    const e = a.error ?? b.error;
+    setMsg(e ? { ok: false, text: e.message } : { ok: true, text: url ? 'Saved. The download button is live on /download.' : 'Saved. The download button is hidden.' });
+    load();
+  };
+
   const saveSetting = async (key: string, raw: string) => {
     const value = raw === 'true' || raw === 'false' ? raw === 'true' : Number(raw);
     if (typeof value === 'number' && Number.isNaN(value)) return setMsg({ ok: false, text: 'Enter a number.' });
@@ -67,10 +81,22 @@ export default function Settings() {
         </div>
       )}
 
+      {apkUrl && (
+        <div style={{ marginBottom: 24, padding: 16, border: '1px solid var(--border)', borderRadius: 12 }}>
+          <h2 style={{ margin: 0 }}>Android app download</h2>
+          <p className="muted small" style={{ margin: '4px 0 10px' }}>Paste the direct link to the .apk file. It powers the <b>/download</b> page and the banner shown to Android visitors. Leave it empty to hide the download button.</p>
+          <label className="small muted">Link to the .apk (https://…)</label>
+          <input style={{ width: '100%' }} defaultValue={String(apkUrl.value ?? '')} placeholder="https://qwdldbevdivfvvoznudr.supabase.co/storage/v1/object/public/downloads/ebenoba.apk" onChange={(e) => setAu(e.target.value)} />
+          <label className="small muted" style={{ display: 'block', marginTop: 8 }}>Version label (optional)</label>
+          <input style={{ width: 160 }} defaultValue={String(apkVer?.value ?? '')} placeholder="1.0.0" onChange={(e) => setAv(e.target.value)} />
+          <div style={{ marginTop: 8 }}><button className="btn soft sm" onClick={saveApk}>Save</button></div>
+        </div>
+      )}
+
       <h2>Marketplace rules</h2>
       <div className="table-wrap" style={{ marginBottom: 24 }}><table>
         <thead><tr><th>Setting</th><th>What it does</th><th style={{ width: 140 }}>Value</th></tr></thead>
-        <tbody>{settings.filter((s) => !s.key.startsWith('maintenance_')).map((s) => {
+        <tbody>{settings.filter((s) => !s.key.startsWith('maintenance_') && !s.key.startsWith('apk_')).map((s) => {
           const v = String(s.value);
           return (<tr key={s.key}><td><code>{s.key}</code></td><td className="muted">{s.description}</td>
             <td>{v === 'true' || v === 'false'

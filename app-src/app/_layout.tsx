@@ -11,6 +11,7 @@ import { DialogHost } from '../src/components/Dialog';
 import { KeyboardInsetProvider, useBottomSpace } from '../src/components/KeyboardInset';
 import { OfflineGate } from '../src/components/OfflineGate';
 import { OrderWatcher } from '../src/components/OrderWatcher';
+import { AnimatedSplash } from '../src/components/AnimatedSplash';
 import { fonts } from '../src/components/Text';
 import { useFonts } from 'expo-font';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
@@ -94,6 +95,7 @@ function RootInner() {
         </Modal>
         <DialogHost />
         <OrderWatcher />
+        <AnimatedSplash ready />
       </CartProvider>
     </AuthProvider>
   );

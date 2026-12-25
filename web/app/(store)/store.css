@@ -182,3 +182,13 @@ html, body { max-width: 100%; overflow-x: clip; }
   .slip { border-width: 2px; max-width: none; margin: 0 auto; }
   @page { margin: 10mm; }
 }
+
+/* Android app download page + banner */
+.st-dl-hero { text-align: center; padding: 34px 16px; background: linear-gradient(135deg, #FDECEC, #FFF4D6); border-radius: 16px; }
+.st-dl-hero img { border-radius: 20px; } .st-dl-hero h1 { margin: 14px auto 6px; max-width: 640px; color: var(--navy); }
+.st-dl-btn { display: inline-block; margin-top: 14px; padding: 14px 28px; font-size: 16px; } .st-dl-btn:hover { text-decoration: none; }
+.st-dl-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.st-dl-card p { margin: 6px 0 0; color: var(--muted); font-size: 14px; } .st-dl-ico { font-size: 28px; margin-bottom: 6px; }
+.st-dl-steps { padding-left: 34px; line-height: 1.7; } .st-dl-steps li { margin: 6px 0; }
+.st-appbar { display: flex; gap: 10px; align-items: center; justify-content: center; background: var(--navy); color: #fff; padding: 8px 12px; font-size: 13px; }
+.st-appbar span { flex: 1; } .st-appbar a { color: #fff; } .st-appbar button { background: none; border: 0; color: #fff; font-size: 22px; cursor: pointer; line-height: 1; }

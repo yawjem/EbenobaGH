@@ -11,5 +11,7 @@ export const metadata = {
 
 export default async function StoreLayout({ children }: { children: ReactNode }) {
   const { data } = await serverDb().from('categories').select('id,name').is('parent_id', null).order('position').limit(14);
-  return <StoreShell cats={(data as any) ?? []}>{children}</StoreShell>;
+  const { data: apk } = await serverDb().from('platform_settings').select('value').eq('key', 'apk_url').maybeSingle();
+  const hasApp = typeof apk?.value === 'string' && apk.value.trim() !== '';
+  return <StoreShell cats={(data as any) ?? []} hasApp={hasApp}>{children}</StoreShell>;
 }
