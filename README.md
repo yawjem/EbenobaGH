@@ -391,3 +391,6 @@ Opening splash + Android download page. Run `supabase/migrations/033_app_downloa
 - Web: `/download` page (reasons to use the app, install steps), a footer-menu link, and a slim banner for Android visitors once a link is set.
 - Admin → Settings → "Android app download": paste the direct .apk link (+ optional version). Empty = button shows "coming soon".
 - Build the APK: inside `app-src/ebenoba-app` run `npx eas-cli build -p android --profile preview` (uses `eas.json`, which `sync-app.sh` adds). Download the .apk from the Expo link, upload it to Supabase → Storage → `downloads` (public bucket; free plan limit 50 MB per file), copy its public link into Admin.
+
+### Update 36
+App → Account: admins and riders get an "Open the admin/rider portal" row that opens shopebenoba.com/admin or /rider in the phone browser (signs in once there; the web sign-in sends them to their screen).

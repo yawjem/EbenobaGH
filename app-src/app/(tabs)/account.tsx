@@ -14,6 +14,7 @@ import { toLocalGh } from '../../src/lib/phone';
 import { column } from '../../src/lib/responsive';
 import { AssistantSettings } from '../../src/components/AssistantSettings';
 import { LinkedAccounts } from '../../src/components/LinkedAccounts';
+import * as WebBrowser from 'expo-web-browser';
 
 export default function Account() {
   const { session, profile, refreshProfile } = useAuth();
@@ -38,8 +39,9 @@ export default function Account() {
         <Text style={{ fontSize: 20, fontWeight: '800', color: '#fff' }}>{profile?.full_name || 'My account'}</Text>
         <Text style={{ color: 'rgba(255,255,255,0.85)' }}>{profile?.email || toLocalGh(profile?.phone)}</Text>
         {profile?.role === 'seller' && <Text style={{ color: colors.goldSoft, fontWeight: '700', marginTop: 6 }}>Shop owner — open the My Shop tab</Text>}
-        {(profile?.role === 'admin' || profile?.role === 'rider') && <Text style={{ color: colors.goldSoft, fontWeight: '700', marginTop: 6 }}>Role: {profile.role} (use the web portal)</Text>}
+        {(profile?.role === 'admin' || profile?.role === 'rider') && <Text style={{ color: colors.goldSoft, fontWeight: '700', marginTop: 6 }}>Role: {profile.role} (tap “Open the {profile.role} portal” below)</Text>}
       </LinearGradient>
+      {(profile?.role === 'admin' || profile?.role === 'rider') && row(`Open the ${profile.role === 'admin' ? 'admin' : 'rider'} portal`, () => WebBrowser.openBrowserAsync(`https://shopebenoba.com/${profile.role === 'admin' ? 'admin' : 'rider'}`))}
       {row('My wishlist', () => router.push('/wishlist'))}
       {row('My orders', () => router.push('/orders'))}
       {row('Shopping assistant', () => router.push('/assistant'))}
