@@ -394,3 +394,9 @@ Opening splash + Android download page. Run `supabase/migrations/033_app_downloa
 
 ### Update 36
 App → Account: admins and riders get an "Open the admin/rider portal" row that opens shopebenoba.com/admin or /rider in the phone browser (signs in once there; the web sign-in sends them to their screen).
+
+### Update 37
+SMS for shop owners (new paid order) and riders (a delivery assigned to them). Run `supabase/migrations/034_sms_orders_assignments.sql`, then `npx supabase functions deploy send-notifications`.
+- Shop owners: push + email + SMS. Riders: push + SMS (new notification kind `rider_new_assignment`; sent once per assignment, not when the same rider is re-saved).
+- SMS uses a shorter text than the push/email (`sms` field in `_shared/templates.ts`) to keep each message to one SMS part.
+- Needs the mNotify key to work from any IP (see the 403 error seen on login codes) and SMS credit.

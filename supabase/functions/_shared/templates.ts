@@ -2,10 +2,10 @@
 // `channels` also controls cost: SMS is the only paid channel, so "payment received"
 // is push + email only; every shipping step also goes by SMS.
 export type Channel = 'push' | 'sms' | 'email';
-export type Message = { title: string; body: string; channels: Channel[] };
+export type Message = { title: string; body: string; channels: Channel[]; sms?: string };   // sms = a shorter text for the SMS channel (SMS is paid per message part)
 // Where the email button leads, for shop owners and admins (customers use the app).
 export const LINKS: Record<string, [string, string | ((p: P) => string)]> = {
-  seller_new_order: ['Open my orders', '/seller/orders'], seller_orders_overdue: ['Open my orders', '/seller/orders'],
+  seller_new_order: ['Open my orders', '/seller/orders'], rider_new_assignment: ['Open rider portal', '/rider'], seller_orders_overdue: ['Open my orders', '/seller/orders'],
   admin_slip_flag: ['Review flagged slips', '/admin/slip-flags'],
   seller_new_review: ['View reviews', (p) => `/seller/reviews${p.product_id ? `?product=${p.product_id}` : ''}`],
   review_reminder: ['Write a review', (p) => (p.order_id ? `/orders/${p.order_id}` : '/orders')],
@@ -40,9 +40,13 @@ export function messageFor(kind: string, p: P): Message | null {
       return { title: 'Delivered', body: `Your package${from} (order ${n}) has been delivered. Enjoy! Rate your purchase in the app.`, channels: ['push', 'sms', 'email'] };
     case 'package_cancelled':
       return { title: 'Package cancelled', body: `Your package${from} (order ${n}) was cancelled. If you paid, contact support for help with a refund.`, channels: ['push', 'sms', 'email'] };
-    // Shop owners (push/email only, so seller alerts never cost SMS credit)
+    // Shop owners and riders
     case 'seller_new_order':
-      return { title: 'New order', body: `You have a new paid order ${n}${p.amount != null && p.amount !== '' ? ` worth GH₵${Number(p.amount).toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ''}. Open your orders, pack it and mark it ready; a packing slip is ready to print once it is packed.`, channels: ['push', 'email'] };
+      return { title: 'New order', body: `You have a new paid order ${n}${p.amount != null && p.amount !== '' ? ` worth GH₵${Number(p.amount).toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ''}. Open your orders, pack it and mark it ready; a packing slip is ready to print once it is packed.`, channels: ['push', 'email', 'sms'],
+        sms: `New paid order ${n}${p.amount != null && p.amount !== '' ? ` (GH₵${Number(p.amount).toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})` : ''}. Open the app or shopebenoba.com/seller/orders to pack it.` };
+    case 'rider_new_assignment':
+      return { title: 'New delivery assigned', body: `A delivery has been assigned to you: order ${n}${p.shop_name ? `, collect from ${p.shop_name}` : ''}${p.where_text ? `, deliver to ${p.where_text}` : ''}. Open the rider portal for the address and the buyer's phone number.`, channels: ['push', 'sms'],
+        sms: `New delivery: order ${n}${p.shop_name ? `, collect from ${p.shop_name}` : ''}${p.where_text ? `, deliver to ${p.where_text}` : ''}. Open shopebenoba.com/rider for details.` };
     case 'seller_orders_overdue': {
       const c = Number(p.count ?? 1); const list = (p.order_numbers ?? []).join(', ');
       return { title: c === 1 ? 'An order is waiting for you' : `${c} orders are waiting for you`,

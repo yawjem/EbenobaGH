@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
     if (wanted.includes('push') && prof.push_token)
       tasks.push(sendPush(prof.push_token, msg.title, msg.body, { order_id: job.payload?.order_id, product_id: job.payload?.product_id, kind: job.kind }));
     const phone = normalizeGhPhone(prof.phone);
-    if (wanted.includes('sms') && phone) tasks.push(sendSms(phone, `Ebenoba GH: ${msg.body}`));
+    if (wanted.includes('sms') && phone) tasks.push(sendSms(phone, `Ebenoba GH: ${msg.sms ?? msg.body}`));
     if (wanted.includes('email') && prof.email && !prof.email.endsWith('@users.ebenoba.app'))
       tasks.push(sendEmail(prof.email, `${msg.title} — ${job.payload?.order_number ?? 'Ebenoba GH'}`, emailHtml(prof.full_name, msg, job.kind, job.payload ?? {})));
 

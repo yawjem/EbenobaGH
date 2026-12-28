@@ -70,11 +70,16 @@ describe('helpers', () => {
     expect(n('244123456')).toBe('+233244123456');
     expect(n('12345')).toBeNull(); expect(n('0144123456')).toBeNull(); expect(n(null)).toBeNull();
   });
-  test('seller messages never use SMS and read well', async () => {
+  test('seller messages read well; new orders and rider assignments also go by SMS', async () => {
     const { messageFor } = await import('../_shared/templates.ts');
     const n = messageFor('seller_new_order', { order_number: 'EB-1' })!;
-    expect(n.channels).toEqual(['push', 'email']);
+    expect(n.channels).toEqual(['push', 'email', 'sms']);
     expect(n.body).toContain('EB-1');
+    expect(n.sms!.length).toBeLessThan(150);
+    const ra = messageFor('rider_new_assignment', { order_number: 'EB-1', shop_name: 'Kofi Hub', where_text: 'Accra' })!;
+    expect(ra.channels).toEqual(['push', 'sms']);
+    expect(ra.sms).toContain('Kofi Hub');
+    expect(ra.sms!.length).toBeLessThan(160);
     expect(messageFor('seller_approved', { shop_name: 'Kofi Hub' })!.body).toContain('Kofi Hub');
     const r = messageFor('seller_rejected', { shop_name: 'Kofi Hub', reason: 'Add an address' })!;
     expect(r.body).toContain('Reason: Add an address');
